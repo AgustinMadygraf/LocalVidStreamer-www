@@ -1,64 +1,79 @@
 // static/js/video_player.js
-import { fetchSubtitles } from './subtitleService.js';
+import { fetchSubtitles } from "./subtitleService.js";
 
-const verifySubtitlesFile = (src, errorContainer) => {
-    fetchSubtitles(src)
-        .then(data => {
-            console.log(`Fetched data: ${data}`);
-            if (data.trim() === "") {
-                errorContainer.innerHTML = 'El archivo de subtítulos está vacío.';
-                errorContainer.style.color = 'orange';
-            } else {
-                errorContainer.innerHTML = 'Subtítulos verificados correctamente.';
-                errorContainer.style.color = 'green';
-            }
-        })
-        .catch(error => {
-            let fetchErrorMessage = `Error al verificar los subtítulos.<br>URL: ${src}<br>Mensaje: ${error.message}`;
-            errorContainer.innerHTML = fetchErrorMessage;
-            errorContainer.style.color = 'red';
-        });
+function setStatusMessage(container, message, color) {
+    if (!container) {
+        return;
+    }
+
+    container.innerHTML = message;
+    container.style.color = color;
+}
+
+const verifySubtitlesFile = async (src, errorContainer) => {
+    if (!src) {
+        setStatusMessage(errorContainer, "No subtitle source provided.", "orange");
+        return;
+    }
+
+    try {
+        const data = await fetchSubtitles(src);
+
+        if (data.trim() === "") {
+            setStatusMessage(errorContainer, "El archivo de subtitulos esta vacio.", "orange");
+            return;
+        }
+
+        setStatusMessage(errorContainer, "Subtitulos verificados correctamente.", "green");
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const fetchErrorMessage = `Error al verificar los subtitulos.<br>URL: ${src}<br>Mensaje: ${errorMessage}`;
+        setStatusMessage(errorContainer, fetchErrorMessage, "red");
+    }
 };
 
 export { verifySubtitlesFile };
 
 document.addEventListener("DOMContentLoaded", function() {
-    console.log('DOM fully loaded and parsed');
-    const videoPlayer = document.getElementById('videoPlayer');
-    const track = document.getElementById('subtitlesTrack');
-    const errorContainer = document.getElementById('errorContainer');
+    const track = document.getElementById("subtitlesTrack");
+    const errorContainer = document.getElementById("errorContainer");
 
-    if (track) {
-        console.log('Subtitles track found');
-        track.addEventListener('load', function() {
-            errorContainer.innerHTML = 'Subtítulos cargados correctamente.';
-            errorContainer.style.color = 'green';
-        });
+    if (!errorContainer) {
+        return;
+    }
 
-        track.addEventListener('error', function(event) {
-            const trackElement = event.target;
-            let errorMessage = 'Error al cargar los subtítulos.<br>';
-            errorMessage += `URL: ${trackElement.src}<br>`;
-            errorMessage += `Ready state: ${trackElement.readyState}<br>`;
-            errorMessage += `Track: ${trackElement.track.kind}<br>`;
+    if (!track) {
+        setStatusMessage(errorContainer, "No se han encontrado subtitulos.", "orange");
+        return;
+    }
 
-            if (trackElement.track) {
-                errorMessage += `Error: ${trackElement.track.error ? trackElement.track.error.message : 'Desconocido'}<br>`;
-                errorMessage += `Cues: ${trackElement.track.cues ? trackElement.track.cues.length : 'N/A'}<br>`;
-            } else {
-                errorMessage += 'Error desconocido en la pista de subtítulos.';
-            }
+    track.addEventListener("load", function() {
+        setStatusMessage(errorContainer, "Subtitulos cargados correctamente.", "green");
+    });
 
-            errorContainer.innerHTML = errorMessage;
-            errorContainer.style.color = 'red';
-        });
+    track.addEventListener("error", function(event) {
+        const trackElement = event.target;
+        const textTrack = trackElement && trackElement.track ? trackElement.track : null;
 
-        verifySubtitlesFile(track.src, errorContainer);
+        let errorMessage = "Error al cargar los subtitulos.<br>";
+        errorMessage += `URL: ${trackElement && trackElement.src ? trackElement.src : "N/A"}<br>`;
+        errorMessage += `Ready state: ${trackElement && typeof trackElement.readyState !== "undefined" ? trackElement.readyState : "N/A"}<br>`;
+        errorMessage += `Track: ${textTrack && textTrack.kind ? textTrack.kind : "N/A"}<br>`;
 
-        track.track.mode = 'showing';
-    } else {
-        console.log('No subtitles track found');
-        errorContainer.innerHTML = 'No se han encontrado subtítulos.';
-        errorContainer.style.color = 'orange';
+        if (textTrack) {
+            const detailedError = textTrack.error && textTrack.error.message ? textTrack.error.message : "Desconocido";
+            errorMessage += `Error: ${detailedError}<br>`;
+            errorMessage += `Cues: ${textTrack.cues ? textTrack.cues.length : "N/A"}<br>`;
+        } else {
+            errorMessage += "Error desconocido en la pista de subtitulos.";
+        }
+
+        setStatusMessage(errorContainer, errorMessage, "red");
+    });
+
+    verifySubtitlesFile(track.src, errorContainer);
+
+    if (track.track) {
+        track.track.mode = "showing";
     }
 });

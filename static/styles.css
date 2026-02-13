@@ -99,7 +99,7 @@ video {
 }
 
 .btn-primary:active {
-    background-color: darken(var(--accent-primary), 10%);
+    background-color: #2c80b9;
 }
 
 /* Mejoras de accesibilidad */

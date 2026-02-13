@@ -1,7 +1,13 @@
 // static/js/search.js
 document.addEventListener("DOMContentLoaded", function() {
     const videoSearch = document.getElementById("videoSearch");
-    const videoCards = document.getElementById("videoList").getElementsByClassName("col-md-4");
+    const videoList = document.getElementById("videoList");
+
+    if (!videoSearch || !videoList) {
+        return;
+    }
+
+    const videoCards = videoList.getElementsByClassName("col-md-4");
 
     const filterVideos = () => {
         const searchTerm = videoSearch.value.toLowerCase();

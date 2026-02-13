@@ -41,8 +41,8 @@
             <div class="col-lg-8">
                 <div class="video-container position-relative mb-4">
                     <video id="videoPlayer" class="w-100 rounded shadow-lg" controls autoplay>
-                        <source id="videoSource" src="{{ video_path }}" type="video/mp4">
-                        <source id="videoSource" src="{{ video_path }}" type="video/x-matroska">
+                        <source src="{{ video_path }}" type="video/mp4">
+                        <source src="{{ video_path }}" type="video/x-matroska">
                         {% if srt_path %}
                             <track id="subtitlesTrack" kind="subtitles" srclang="es" label="Español" src="{{ srt_path.replace('.srt', '.vtt') }}" default>
                         {% endif %}
@@ -59,8 +59,8 @@
                     
                     <div class="info-section mb-4">
                         <div class="d-flex flex-column gap-2">
-                            <span class="badge rounded-pill bg-primary" id="videoDuration">⏱️ Cargando...</span>
-                            <span class="badge rounded-pill bg-info" id="videoResolution">📐 Cargando...</span>
+                            <span class="badge rounded-pill bg-primary" data-video-duration>⏱️ Cargando...</span>
+                            <span class="badge rounded-pill bg-info" data-video-resolution>📐 Cargando...</span>
                             <span class="badge rounded-pill bg-secondary">🎬 {{ video_path.split('.')[-1].upper() }}</span>
                         </div>
                     </div>
@@ -81,8 +81,8 @@
                     
                     <div class="info-section mb-4">
                         <div class="d-flex flex-column gap-2">
-                            <span class="badge rounded-pill bg-primary" id="videoDuration">⏱️ Cargando...</span>
-                            <span class="badge rounded-pill bg-info" id="videoResolution">📐 Cargando...</span>
+                            <span class="badge rounded-pill bg-primary" data-video-duration>⏱️ Cargando...</span>
+                            <span class="badge rounded-pill bg-info" data-video-resolution>📐 Cargando...</span>
                             <span class="badge rounded-pill bg-secondary">🎬 {{ video_path.split('.')[-1].upper() }}</span>
                         </div>
                     </div>
