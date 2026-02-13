@@ -1,9 +1,8 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import type { SubtitleStatus } from "@/services/subtitles";
+import type { SubtitleStatus } from "@/domain/subtitle";
 import type { WatchDetails } from "@/domain/video";
-import { loadWatchDetails } from "@/services/videoGateway";
-import { verifySubtitleFile } from "@/services/subtitles";
+import { appContainer } from "@/application/container";
 
 const PENDING_SUBTITLE_STATUS: SubtitleStatus = {
   color: "orange",
@@ -24,9 +23,9 @@ export const useWatchStore = defineStore("watch", () => {
     subtitleStatus.value = PENDING_SUBTITLE_STATUS;
 
     try {
-      const nextDetails = await loadWatchDetails(videoId);
-      details.value = nextDetails;
-      subtitleStatus.value = await verifySubtitleFile(nextDetails.subtitleUrl);
+      const playback = await appContainer.getWatchPlayback(videoId);
+      details.value = playback.details;
+      subtitleStatus.value = playback.subtitleStatus;
     } catch (fetchError) {
       error.value = toMessage(fetchError);
       details.value = null;

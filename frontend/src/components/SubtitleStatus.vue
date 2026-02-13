@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SubtitleStatus } from "@/services/subtitles";
+import type { SubtitleStatus } from "@/domain/subtitle";
 
 defineProps<{
   status: SubtitleStatus;

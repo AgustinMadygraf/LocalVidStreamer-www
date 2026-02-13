@@ -1,7 +1,13 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import type { VideoCatalog, VideoSummary } from "@/domain/video";
-import { loadCatalog } from "@/services/videoGateway";
+import type { VideoCatalog } from "@/domain/video";
+import { appContainer } from "@/application/container";
+import {
+  buildCategoryList,
+  filterVideos,
+  groupVideosByCategory,
+  normalizeActiveCategory
+} from "@/domain/catalog";
 
 export const useCatalogStore = defineStore("catalog", () => {
   const catalog = ref<VideoCatalog | null>(null);
@@ -12,42 +18,19 @@ export const useCatalogStore = defineStore("catalog", () => {
 
   const categories = computed(() => {
     const dynamicCategories = catalog.value?.categories ?? [];
-    return ["all", ...dynamicCategories];
+    return buildCategoryList(dynamicCategories);
   });
 
   const filteredVideos = computed(() => {
     const videos = catalog.value?.videos ?? [];
-    const normalizedSearch = searchTerm.value.trim().toLowerCase();
-
-    return videos.filter((video) => {
-      const byCategory =
-        activeCategory.value === "all" || video.category === activeCategory.value;
-      const bySearch =
-        normalizedSearch.length === 0 ||
-        video.title.toLowerCase().includes(normalizedSearch);
-
-      return byCategory && bySearch;
+    return filterVideos(videos, {
+      activeCategory: activeCategory.value,
+      searchTerm: searchTerm.value
     });
   });
 
   const groupedVideos = computed(() => {
-    const groups = new Map<string, VideoSummary[]>();
-
-    filteredVideos.value.forEach((video) => {
-      const existing = groups.get(video.category);
-
-      if (existing) {
-        existing.push(video);
-        return;
-      }
-
-      groups.set(video.category, [video]);
-    });
-
-    return Array.from(groups.entries()).map(([category, videos]) => ({
-      category,
-      videos
-    }));
+    return groupVideosByCategory(filteredVideos.value);
   });
 
   async function load(): Promise<void> {
@@ -55,9 +38,12 @@ export const useCatalogStore = defineStore("catalog", () => {
     error.value = null;
 
     try {
-      const nextCatalog = await loadCatalog();
+      const nextCatalog = await appContainer.getCatalog();
       catalog.value = nextCatalog;
-      activeCategory.value = nextCatalog.selectedCategory || "all";
+      activeCategory.value = normalizeActiveCategory(
+        nextCatalog.selectedCategory || "all",
+        nextCatalog.categories
+      );
     } catch (fetchError) {
       error.value = toMessage(fetchError);
     } finally {

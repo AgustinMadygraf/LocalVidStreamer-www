@@ -1,7 +1,4 @@
-export type SubtitleStatus = {
-  color: "green" | "orange" | "red";
-  message: string;
-};
+import type { SubtitleStatus } from "@/domain/subtitle";
 
 export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> {
   if (!src) {

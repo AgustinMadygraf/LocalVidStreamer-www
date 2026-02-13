@@ -5,6 +5,13 @@
 - Build system: Vite + Vue 3 + TypeScript (`strict` mode enabled).
 - State: Pinia stores (`catalogStore`, `watchStore`).
 - Routing: Vue Router with `/` and `/watch`.
+- Clean-lite architecture for learning:
+  - `application/ports` for contracts.
+  - `application/use-cases` for orchestration.
+  - `infrastructure/repositories` for HTTP adapters.
+  - `infrastructure/services` for external service adapters.
+  - stores depending on use-cases instead of direct gateway calls.
+  - domain rules extracted to pure functions with unit tests.
 - Data layer: typed gateway with fallback strategy:
   1. `window.__GIOUTUBE_BOOTSTRAP__` or `#app-bootstrap` payload.
   2. API calls (`/api/catalog`, `/api/watch?v=<id>`).
