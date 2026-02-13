@@ -8,67 +8,104 @@ defineProps<{
 
 <template>
   <article class="video-card">
-    <img class="video-card__thumb" :src="video.thumbnailUrl" :alt="video.title" />
-    <div class="video-card__body">
-      <div class="video-card__meta">
-        <span class="chip">{{ video.category }}</span>
+    <RouterLink class="video-card__link" :to="video.watchUrl">
+      <img class="video-card__thumb" :src="video.thumbnailUrl" :alt="video.title" />
+      <div class="video-card__shadow"></div>
+      <div class="video-card__body">
+        <p class="chip">{{ video.category }}</p>
+        <h3 class="video-card__title">{{ video.title }}</h3>
+        <p class="video-card__cta">Reproducir</p>
       </div>
-      <h3 class="video-card__title">{{ video.title }}</h3>
-      <RouterLink class="video-card__cta" :to="video.watchUrl">Watch</RouterLink>
-    </div>
+    </RouterLink>
   </article>
 </template>
 
 <style scoped>
 .video-card {
-  border-radius: 14px;
+  border-radius: 8px;
   overflow: hidden;
-  border: 1px solid var(--surface-700);
-  background: linear-gradient(180deg, var(--surface-800), var(--surface-900));
-  box-shadow: 0 12px 22px rgba(0, 0, 0, 0.25);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface-900);
+  min-width: 220px;
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.video-card:hover {
+  transform: translateY(-6px) scale(1.03);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.45);
+  z-index: 3;
+}
+
+.video-card__link {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+  position: relative;
 }
 
 .video-card__thumb {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 9.5;
   object-fit: cover;
 }
 
-.video-card__body {
-  padding: 0.9rem;
-  display: grid;
-  gap: 0.75rem;
+.video-card__shadow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.55) 38%,
+    rgba(0, 0, 0, 0.08) 75%
+  );
 }
 
-.video-card__meta {
-  display: flex;
-  justify-content: space-between;
+.video-card__body {
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
 }
 
 .chip {
-  font-size: 0.75rem;
+  margin: 0;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--brand) 70%, black);
-  padding: 0.25rem 0.5rem;
+  background: rgba(229, 9, 20, 0.75);
+  width: max-content;
+  padding: 0.22rem 0.45rem;
   border-radius: 999px;
 }
 
 .video-card__title {
   margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.35;
+  font-size: 0.92rem;
+  font-family: "Manrope", sans-serif;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .video-card__cta {
-  display: inline-flex;
-  justify-content: center;
-  padding: 0.55rem 0.8rem;
-  border-radius: 9px;
-  text-decoration: none;
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--brand) 75%, black);
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+@media (max-width: 700px) {
+  .video-card {
+    min-width: 175px;
+  }
+
+  .video-card__title {
+    font-size: 0.83rem;
+  }
 }
 </style>

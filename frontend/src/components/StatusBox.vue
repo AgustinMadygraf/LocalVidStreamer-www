@@ -11,25 +11,26 @@ defineProps<{
 
 <style scoped>
 .status-box {
-  border-radius: 10px;
-  padding: 0.8rem 0.9rem;
+  border-radius: 8px;
+  padding: 0.82rem 0.92rem;
   border: 1px solid transparent;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
 }
 
 .status-box[data-kind="loading"] {
-  border-color: color-mix(in srgb, var(--brand) 35%, transparent);
-  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  border-color: rgba(229, 9, 20, 0.5);
+  background: rgba(229, 9, 20, 0.14);
 }
 
 .status-box[data-kind="error"] {
-  border-color: rgba(255, 89, 89, 0.5);
-  background: rgba(255, 89, 89, 0.12);
+  border-color: rgba(255, 103, 103, 0.56);
+  background: rgba(255, 103, 103, 0.16);
 }
 
 .status-box[data-kind="empty"] {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .status-box[data-kind="info"] {

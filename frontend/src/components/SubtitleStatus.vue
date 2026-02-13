@@ -16,24 +16,24 @@ defineProps<{
   padding: 0.6rem 0.75rem;
   border-radius: 8px;
   border: 1px solid transparent;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
 }
 
 .subtitle-status[data-color="green"] {
-  color: #9ef6ad;
-  border-color: rgba(158, 246, 173, 0.4);
-  background: rgba(158, 246, 173, 0.12);
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
 }
 
 .subtitle-status[data-color="orange"] {
-  color: #ffd08a;
-  border-color: rgba(255, 208, 138, 0.45);
-  background: rgba(255, 208, 138, 0.12);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
 
 .subtitle-status[data-color="red"] {
-  color: #ff9f9f;
-  border-color: rgba(255, 159, 159, 0.45);
-  background: rgba(255, 159, 159, 0.12);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
 }
 </style>

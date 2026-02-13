@@ -1,12 +1,21 @@
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;700;800&display=swap");
+
 :root {
-  --surface-900: #0e1116;
-  --surface-800: #151b24;
-  --surface-700: #2a3342;
-  --surface-600: #39475b;
-  --brand: #2ea4ff;
-  --text-primary: #eef3fb;
-  --text-secondary: #b5c3d9;
-  --text-muted: #8898b3;
+  --surface-1000: #080808;
+  --surface-950: #101010;
+  --surface-900: #141414;
+  --surface-850: #1a1a1a;
+  --surface-800: #212121;
+  --surface-700: #2e2e2e;
+  --surface-650: #3a3a3a;
+  --brand: #e50914;
+  --brand-bright: #ff2530;
+  --text-primary: #f5f5f1;
+  --text-secondary: #d2d2cf;
+  --text-muted: #a4a4a0;
+  --ok: #73d673;
+  --warn: #ffb156;
+  --danger: #ff6767;
 }
 
 *,
@@ -23,11 +32,44 @@ body,
 }
 
 body {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  line-height: 1.45;
   color: var(--text-primary);
+  background: radial-gradient(
+      1200px 600px at 100% -20%,
+      rgba(229, 9, 20, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      1000px 500px at -10% 100%,
+      rgba(110, 0, 7, 0.25),
+      transparent 60%
+    ),
+    var(--surface-1000);
 }
 
 .container {
-  width: min(1120px, calc(100% - 2rem));
+  width: min(1340px, calc(100% - 2rem));
   margin: 0 auto;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Bebas Neue", "Manrope", sans-serif;
+  letter-spacing: 0.03em;
+}
+
+a {
+  color: inherit;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-bright);
+  outline-offset: 2px;
 }

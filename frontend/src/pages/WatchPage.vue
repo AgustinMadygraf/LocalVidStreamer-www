@@ -55,6 +55,7 @@ watch(videoId, async () => {
 
     <template v-else-if="watchStore.details">
       <header class="watch-header">
+        <p class="eyebrow">Now Playing</p>
         <h1>{{ watchStore.details.title }}</h1>
       </header>
 
@@ -98,7 +99,7 @@ watch(videoId, async () => {
             </div>
           </dl>
           <a class="download-btn" :href="watchStore.details.videoUrl" download>
-            Download video
+            Descargar video
           </a>
         </aside>
       </div>
@@ -120,49 +121,65 @@ watch(videoId, async () => {
 <style scoped>
 .watch-page {
   display: grid;
-  gap: 1.2rem;
-  padding-top: 1.25rem;
-  padding-bottom: 2rem;
+  gap: 1.4rem;
+  padding-top: 1rem;
+  padding-bottom: 2.5rem;
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.68rem;
+  color: var(--text-muted);
 }
 
 .watch-header > h1 {
-  margin: 0;
-  font-size: clamp(1.3rem, 2vw, 1.9rem);
+  margin: 0.1rem 0 0;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1;
 }
 
 .watch-layout {
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
   grid-template-columns: 2fr 1fr;
 }
 
 .player-panel {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.9rem;
 }
 
 .player {
   width: 100%;
-  border-radius: 12px;
-  border: 1px solid var(--surface-700);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background: black;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.4);
 }
 
 .info-panel {
-  border-radius: 12px;
-  border: 1px solid var(--surface-700);
-  background: var(--surface-800);
-  padding: 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(
+    175deg,
+    rgba(32, 32, 32, 0.96) 0%,
+    rgba(20, 20, 20, 0.95) 100%
+  );
+  padding: 1.15rem;
 }
 
 .info-panel > h2 {
-  margin-top: 0;
+  margin: 0 0 0.8rem;
+  font-size: 1.7rem;
+  line-height: 1;
 }
 
 dl {
   margin: 0;
   display: grid;
-  gap: 0.7rem;
+  gap: 0.85rem;
 }
 
 dl > div {
@@ -173,36 +190,65 @@ dl > div {
 
 dt {
   color: var(--text-muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 dd {
   margin: 0;
+  font-weight: 700;
 }
 
 .download-btn {
-  margin-top: 1rem;
+  margin-top: 1.2rem;
   display: inline-flex;
   text-decoration: none;
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--brand) 75%, black);
-  padding: 0.55rem 0.8rem;
-  border-radius: 9px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--brand-bright) 70%, #ffffff 0%),
+    var(--brand)
+  );
+  padding: 0.6rem 0.95rem;
+  border-radius: 6px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.76rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .related {
   display: grid;
-  gap: 0.85rem;
+  gap: 1rem;
 }
 
 .related > h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.9rem;
+  line-height: 1;
 }
 
 .related-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 0.45rem;
+  scroll-snap-type: x mandatory;
+}
+
+.related-grid > * {
+  scroll-snap-align: start;
+}
+
+.related-grid::-webkit-scrollbar {
+  height: 8px;
+}
+
+.related-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
 }
 
 @media (max-width: 1024px) {

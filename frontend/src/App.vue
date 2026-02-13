@@ -15,17 +15,12 @@ import AppHeader from "@/components/AppHeader.vue";
 <style scoped>
 .app-shell {
   min-height: 100vh;
-  background: radial-gradient(
-      1200px 500px at 100% -20%,
-      color-mix(in srgb, var(--brand) 28%, transparent),
-      transparent
+  background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.15) 0,
+      transparent 140px
     ),
-    radial-gradient(
-      900px 400px at -20% 100%,
-      color-mix(in srgb, #00d0ff 20%, transparent),
-      transparent
-    ),
-    var(--surface-900);
+    transparent;
 }
 
 .app-main {
