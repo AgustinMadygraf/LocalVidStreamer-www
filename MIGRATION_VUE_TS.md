@@ -1,0 +1,65 @@
+# Vue + TypeScript Migration Baseline
+
+## Implemented baseline
+
+- Build system: Vite + Vue 3 + TypeScript (`strict` mode enabled).
+- State: Pinia stores (`catalogStore`, `watchStore`).
+- Routing: Vue Router with `/` and `/watch`.
+- Data layer: typed gateway with fallback strategy:
+  1. `window.__GIOUTUBE_BOOTSTRAP__` or `#app-bootstrap` payload.
+  2. API calls (`/api/catalog`, `/api/watch?v=<id>`).
+  3. Local mock data for uninterrupted frontend work.
+- Testing: Vitest configured with `jsdom`.
+- Build output: `static/app` (compatible with current static folder layout).
+
+## Commands
+
+- Install dependencies: `npm install`
+- Start dev server: `npm run dev`
+- Typecheck: `npm run typecheck`
+- Unit tests: `npm run test`
+- Production build: `npm run build`
+
+## Backend integration contract
+
+If you want server-side bootstrap first (incremental migration), expose one payload:
+
+```json
+{
+  "page": "home",
+  "catalog": {
+    "selectedCategory": "all",
+    "categories": ["General", "Subtitles"],
+    "videos": [
+      {
+        "id": "intro.mp4",
+        "title": "Intro",
+        "category": "General",
+        "thumbnailUrl": "/static/_default_thumbnail.jpg",
+        "watchUrl": "/watch?v=intro.mp4"
+      }
+    ]
+  }
+}
+```
+
+Or watch payload:
+
+```json
+{
+  "page": "watch",
+  "watch": {
+    "id": "intro.mp4",
+    "title": "Intro",
+    "videoUrl": "/videos/intro.mp4",
+    "subtitleUrl": "/subtitles/intro.vtt",
+    "extension": "MP4",
+    "related": []
+  }
+}
+```
+
+You can inject it either in:
+
+- `window.__GIOUTUBE_BOOTSTRAP__`
+- `<script id="app-bootstrap" type="application/json">...</script>`
