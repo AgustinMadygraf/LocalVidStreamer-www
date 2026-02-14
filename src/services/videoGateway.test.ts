@@ -120,6 +120,37 @@ describe("videoGateway legacy compatibility", () => {
     expect(details.subtitleUrl).toBe("/subtitles/Series%2FE01.mkv");
   });
 
+  it("normalizes legacy-shaped modern /api/watch payload and forces mkv subtitle endpoint", async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    fetchMock.mockResolvedValueOnce(
+      createJsonResponse(200, {
+        videoId: "Alien.1979/Alien_1979.mkv",
+        videoUrl: "/video/Alien.1979/Alien_1979.mkv",
+        subtitleUrl: "/subtitles/Alien.1979/Alien_1979.srt",
+        relatedVideos: {
+          "Artificial-subtitled_v1.mp4": "/static/_default_thumbnail.jpg"
+        }
+      })
+    );
+
+    const details = await loadWatchDetails("Alien.1979/Alien_1979.mkv");
+
+    expect(details.id).toBe("Alien.1979/Alien_1979.mkv");
+    expect(details.title).toBe("Alien_1979.mkv");
+    expect(details.extension).toBe("MKV");
+    expect(details.videoUrl).toBe("/video/Alien.1979/Alien_1979.mkv");
+    expect(details.subtitleUrl).toBe("/subtitles/Alien.1979%2FAlien_1979.mkv");
+    expect(details.related).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "Artificial-subtitled_v1.mp4",
+          watchUrl: "/watch?v=Artificial-subtitled_v1.mp4"
+        })
+      ])
+    );
+  });
+
   it("encodes hash in media URLs to avoid browser fragment truncation", async () => {
     const fetchMock = vi.mocked(fetch);
 

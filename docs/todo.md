@@ -1,118 +1,100 @@
 # TODO - Auditoria tecnica y GAP UI/UX (YouTube-like)
 
 Fecha de auditoria: 2026-02-14
-Iteracion actual: 7
+Iteracion actual: 8
 
 ## 1) Certezas existentes
-1. La app apunta a una replica cercana a YouTube.
-2. El tema visual por defecto es claro estilo YouTube.
-3. En `/watch` la columna de recomendados va a la derecha en desktop y debajo en mobile.
-4. Las acciones sociales (`Like`, `Share`, `Subscribe`) son mock y ya estan implementadas.
-5. `T-001`, `T-004`, `T-007`, `T-008`, `T-010` y `T-011` estan cerradas.
-6. Hay cobertura global baja en lineas/statements (32.59%), aunque funciones y ramas estan mejor cubiertas.
+1. El objetivo funcional y visual es una replica cercana a YouTube (tema claro + feed principal).
+2. La arquitectura por capas quedo separada en `videoGateway` (orquestacion), `videoGatewayHttp` (transporte), `videoGatewayLegacy` (compatibilidad legacy) y `videoGatewayFallback` (politica de fallback).
+3. En `production` no se usan mocks cuando fallan API moderna y legacy; en ese caso se lanza error explicito.
+4. La configuracion usa fallback por defecto desde `config.ts` cuando no hay variables en `.env`.
+5. La navegacion principal ya usa sidebar completa y home tipo feed unico.
+6. La watch page mantiene layout tipo YouTube y acciones sociales mock persistentes.
+7. Hay base de tests automatizados estable y ejecutable por CI local.
 
-## 2) Nuevas certezas (recomendacion final)
-1. `T-002`: el fallback a `mockData` queda habilitado solo en `development/test`; en `production` falla con error explicito.
-2. `T-003`: el primer alcance del puerto de persistencia cubre solo `my list` + `continue watching`; `watchEngagement` entra en fase 2.
-3. `T-006`: antes de tests `.vue`, se recomienda upgrade de Vitest compatible con Vite 6.
-4. `T-009`: la home objetivo es feed unico (estilo YouTube), no rieles por categoria.
-5. `T-009`: la navegacion objetivo incluye sidebar completa (Inicio, Shorts, Suscripciones, Biblioteca, Historial).
+## 2) Nuevas certezas
+1. El backend/proxy puede devolver en `/api/watch` un payload con forma legacy (`videoId`, `relatedVideos`) en lugar de la forma moderna esperada por frontend (`id`, `related[]`).
+2. Se implemento normalizacion defensiva de `/api/watch` para soportar ambas formas sin romper el dominio.
+3. Para videos MKV se forza `subtitleUrl` canonico `/subtitles/<videoId>.mkv` para consistencia dev/prod en el flujo EN->ES.
+4. Se corrigio el typing de `relatedVideos` (`thumbnailUrl`) en la normalizacion para evitar regresiones de TypeScript.
+5. Validacion tecnica de la iteracion: `npm run typecheck` OK, `npm run test` OK, `npm run build` OK.
+6. Cobertura actual real (`npm run test:coverage`): `35.52%` statements/lines, `68.49%` branches, `80%` functions (38 tests verdes).
 
-## 3) Evaluacion de opciones (ventajas y desventajas)
+## 3) Evaluacion de preguntas y opciones
 
-### Q1 - Fallback a mocks en `production` vs solo `development/test`
-- Opcion A: mantener mocks en `production`.
-  - Ventajas: UX no se corta si backend falla.
-  - Desventajas: oculta incidentes reales y puede mostrar datos ficticios en entorno real.
-- Opcion B: limitar mocks a `development/test`.
-  - Ventajas: comportamiento productivo transparente, errores visibles y trazables.
-  - Desventajas: UX degradada cuando backend cae.
-- Recomendacion final: Opcion B.
+### Q1 - Politica MKV: respetar `subtitleUrl` del backend vs forzar endpoint canonico
+- Opcion A: respetar siempre `subtitleUrl` enviado por `/api/watch`.
+  - Ventajas: backend define completamente el flujo.
+  - Desventajas: hoy produce inconsistencia dev/prod y mezcla de idioma/fuente de subtitulos.
+- Opcion B: forzar en frontend el endpoint canonico para MKV (`/subtitles/<videoId>.mkv`).
+  - Ventajas: comportamiento estable y predecible entre entornos; simplifica diagnostico.
+  - Desventajas: reduce flexibilidad hasta que backend exponga metadata formal.
+- Recomendacion final: Opcion B (vigente en esta iteracion).
 
-### Q2 - Puerto de persistencia incluye `watchEngagement` ahora vs fase 2
-- Opcion A: incluir todo ahora (`my list`, `continue watching`, `watchEngagement`).
-  - Ventajas: arquitectura uniforme desde el inicio.
-  - Desventajas: mayor riesgo de regresion y alcance mas grande.
-- Opcion B: fase 1 con `my list` + `continue watching`; fase 2 para `watchEngagement`.
-  - Ventajas: entrega incremental segura y pruebas mas enfocadas.
-  - Desventajas: coexistencia temporal de dos mecanismos de persistencia.
-- Recomendacion final: Opcion B.
+### Q2 - Contrato `/api/watch`: compatibilidad dual permanente vs contrato versionado
+- Opcion A: mantener compatibilidad dual de forma indefinida.
+  - Ventajas: tolera backends heterogeneos sin frenar deploys.
+  - Desventajas: deuda tecnica creciente y mayor complejidad en frontend.
+- Opcion B: exigir contrato moderno inmediato y romper compatibilidad legacy-shape.
+  - Ventajas: dominio mas limpio y menos ramas condicionales.
+  - Desventajas: riesgo operativo alto si hay servidores no migrados.
+- Opcion C: compatibilidad dual temporal + plan de deprecacion con fecha.
+  - Ventajas: equilibrio entre estabilidad operativa y reduccion de deuda.
+  - Desventajas: requiere coordinacion activa con backend.
+- Recomendacion final: Opcion C.
 
-### Q3 - Mantener Vitest actual vs actualizar para tests `.vue`
-- Opcion A: mantener version actual y evitar tests SFC.
-  - Ventajas: cero migracion inmediata.
-  - Desventajas: limita calidad de pruebas de UI critica.
-- Opcion B: actualizar Vitest para compatibilidad con Vite 6 y habilitar tests SFC.
-  - Ventajas: mejor cobertura de UI/UX y menor riesgo de regresion visual/comportamental.
-  - Desventajas: costo de migracion y ajuste de toolchain.
-- Recomendacion final: Opcion B.
+### Q3 - Estrategia de pruebas UI: mantener solo unit tests TS vs sumar pruebas SFC `.vue`
+- Opcion A: mantener cobertura solo en servicios/stores/use-cases.
+  - Ventajas: bajo costo inmediato.
+  - Desventajas: alto riesgo de regresiones visuales y de interaccion.
+- Opcion B: incorporar pruebas SFC criticas (`CatalogPage`, `WatchPage`, `AppHeader`).
+  - Ventajas: cubre flujos UI de mayor impacto y mejora confianza en releases.
+  - Desventajas: requiere ajustar toolchain y fixtures.
+- Recomendacion final: Opcion B (incremental, por fases).
 
-### Q4 - Home con feed unico vs rieles por categoria
-- Opcion A: feed unico.
-  - Ventajas: replica mas fiel de YouTube y jerarquia de descubrimiento clara.
-  - Desventajas: requiere redisenar parte del catalogo actual.
-- Opcion B: rieles por categoria.
-  - Ventajas: reutiliza estructura existente.
-  - Desventajas: se parece mas a streaming-library que a YouTube.
-- Recomendacion final: Opcion A.
+## 4) Recomendacion final consolidada
+1. Mantener la politica MKV canonica en frontend hasta que backend publique contrato estable con metadata explicita de subtitulos.
+2. Mantener normalizacion dual en `/api/watch` como puente temporal y abrir deprecacion formal del payload legacy-shape.
+3. Priorizar siguiente sprint tecnico en pruebas SFC criticas para subir cobertura efectiva sobre UI.
+4. Mantener fallback a mocks solo en `development/test` para no ocultar incidentes de produccion.
 
-### Q5 - Sidebar completa vs minima
-- Opcion A: sidebar completa.
-  - Ventajas: patron YouTube consistente y mejor escalabilidad de navegacion.
-  - Desventajas: mayor trabajo inicial de UI.
-- Opcion B: sidebar minima.
-  - Ventajas: menor esfuerzo inmediato.
-  - Desventajas: menor fidelidad al objetivo y posible retrabajo futuro.
-- Recomendacion final: Opcion A.
-
-## 4) Estado por tarea
+## 5) Estado por tarea
 
 ### Clean Architecture / DDD / SOLID
 - [Hecha][Alta][T-001] Corregir dependencia invalida `application -> features` para `SubtitleStatus`.
-- [Hecha][Alta][T-002] Separar `videoGateway` (infra/http) de reglas legacy y fallback a mocks en servicios especializados.
-  - Estado: `videoGateway` orquesta, `videoGatewayHttp` encapsula transporte, `videoGatewayLegacy` encapsula compatibilidad legacy y `videoGatewayFallback` aplica politica por entorno.
-- [Hecha][Alta][T-003] Introducir puertos para persistencia de personalizacion.
-  - Estado: tipos de personalizacion en dominio, puerto en aplicacion y store desacoplado de `localStorage` directo via `personalizationRepository`.
+- [Hecha][Alta][T-002] Separar gateway HTTP, compatibilidad legacy y fallback por entorno.
+- [Hecha][Alta][T-003] Introducir puertos de persistencia de personalizacion.
+- [Hecha][Alta][T-014] Normalizar payload de `/api/watch` (moderno + legacy-shape) hacia `WatchDetails`.
+- [Hecha][Alta][T-015] Forzar `subtitleUrl` canonico para MKV en `withDerivedSubtitleUrl`.
+- [En progreso][Media][T-016] Definir con backend contrato final versionado de `/api/watch` + plan de deprecacion.
 
 ### Buenas practicas Vue + TypeScript
 - [Hecha][Alta][T-004] Corregir semantica visual de estados en `StatusBox`.
-- [Hecha][Alta][T-005] Extraer composables de pagina (`CatalogPage`, `WatchPage`) para reducir logica en componentes de vista.
-  - Estado: `useCatalogSearchSync` + `useWatchSocialActions` aplicados.
-- [En progreso][Media][T-006] Agregar pruebas de componentes UI criticos.
-  - Estado: existe `test:coverage` y base de unit tests estable (`35` tests verdes).
-  - Falta: upgrade de Vitest/toolchain para habilitar tests `.vue` sin friccion de versiones.
+- [Hecha][Alta][T-005] Extraer composables de pagina para reducir logica en vistas.
+- [En progreso][Media][T-006] Agregar pruebas SFC para UI critica.
+  - Avance: `test:coverage` operativo y 38 tests verdes.
+  - Falta: suite inicial de pruebas `.vue` para `CatalogPage`, `WatchPage`, `AppHeader`.
 
 ### UI/UX GAP contra objetivo YouTube
 - [Hecha][Alta][T-007] Alinear metadatos base del shell (`lang=es`, titulo app).
 - [Hecha][Alta][T-008] Definir direccion visual objetivo.
-- [Hecha][Alta][T-009] Implementar arquitectura de navegacion (feed unico + sidebar completa + chips globales).
-  - Estado: sidebar completa activa, home en feed unico y chips globales funcionales.
+- [Hecha][Alta][T-009] Implementar feed unico + sidebar completa + chips globales.
 - [Hecha][Alta][T-010] Definir layout de watch page tipo YouTube.
 - [Hecha][Alta][T-011] Implementar acciones sociales mock en watch page.
-- [Hecha][Alta][T-012] Implementar skeletons y microinteracciones de foco/hover.
-  - Estado: skeletons en Home y Watch + transiciones de cards/feed.
-- [En progreso][Media][T-013] Auditoria de accesibilidad (teclado, foco visible, contraste, labels ARIA).
-  - Avance: skip link, `aria-current`, `aria-pressed`, `aria-live`, labels contextuales y checklist formal en `docs/a11y-audit-2026-02-14.md`.
-  - Falta: ejecutar la checklist completa (validacion automatizada + pruebas manuales de teclado por flujo).
+- [Hecha][Alta][T-012] Implementar skeletons y microinteracciones base.
+- [En progreso][Media][T-013] Cierre de auditoria de accesibilidad (teclado, foco, contraste, ARIA).
 
-## 5) Orden de ejecucion sugerido
-1. T-006
-2. T-013
+## 6) Orden de ejecucion sugerido (proxima iteracion)
+1. T-016 (alineacion de contrato backend con fecha de deprecacion).
+2. T-006 (pruebas SFC de UI critica).
+3. T-013 (ejecucion completa de checklist a11y).
 
-## 6) Cambios aplicados (iteraciones previas)
-1. Se elimino el acoplamiento de capas para `SubtitleStatus`.
-2. Se corrigio semantica visual en `StatusBox`.
-3. Se alineo shell base (`index.html`) con idioma y branding.
-4. Se implementaron acciones sociales mock persistentes en `WatchPage`.
-5. Se extrajo capa HTTP de `videoGateway` a modulo dedicado.
-6. Se movieron tipos de personalizacion a dominio y se agrego puerto de aplicacion.
-7. Se extrajo sincronizacion de busqueda de catalogo a composable.
-8. Se agrego `test:coverage` para estandarizar medicion de cobertura.
-9. Se migro Home a feed unico con sidebar completa y chips globales.
-10. Se agregaron skeletons y mejoras iniciales de accesibilidad global.
-11. Se corrigio robustez de `watch` ante payload moderno incompleto (`id` ausente) y timeout corto en `/api/watch`.
-12. Se documento auditoria WCAG AA en `docs/a11y-audit-2026-02-14.md` y se agregaron labels ARIA contextuales en UI critica.
+## 7) Cambios aplicados en esta iteracion
+1. Se agrego compatibilidad robusta para payload legacy-shape en `/api/watch`.
+2. Se fijo politica estable de subtitulos MKV a endpoint canonico.
+3. Se agrego test de regresion para normalizacion de payload moderno/legacy en `videoGateway`.
+4. Se valido estado tecnico con typecheck, tests y build en verde.
 
-## 7) Preguntas abiertas
-1. Para T-006: autorizas ejecutar upgrade de `vitest` y `@vitest/coverage-v8` para habilitar tests de componentes `.vue` en esta rama?
-2. Para T-006: confirmas que el alcance minimo de pruebas SFC sea `CatalogPage.vue`, `WatchPage.vue` y `AppHeader.vue`?
+## 8) Preguntas abiertas (bloqueantes reales)
+1. Backend: fecha objetivo para exponer contrato versionado unico de `/api/watch` y retirar payload legacy-shape.
+2. Frontend: confirmar alcance exacto de la fase 1 de pruebas SFC (`CatalogPage`, `WatchPage`, `AppHeader`).

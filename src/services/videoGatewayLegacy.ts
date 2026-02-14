@@ -101,21 +101,21 @@ export function withDerivedSubtitleUrl(
     videoUrl
   };
 
-  if (subtitleUrl || !isMkvVideo(normalizedId)) {
-    if (subtitleUrl) {
-      return {
-        ...normalizedBase,
-        subtitleUrl
-      };
-    }
-
-    return normalizedBase;
+  if (isMkvVideo(normalizedId)) {
+    return {
+      ...normalizedBase,
+      subtitleUrl: buildLegacySubtitleUrl(normalizedId)
+    };
   }
 
-  return {
-    ...normalizedBase,
-    subtitleUrl: buildLegacySubtitleUrl(normalizedId)
-  };
+  if (subtitleUrl) {
+    return {
+      ...normalizedBase,
+      subtitleUrl
+    };
+  }
+
+  return normalizedBase;
 }
 
 function resolveWatchId(primaryId: unknown, fallbackId?: unknown): string {
