@@ -17,7 +17,8 @@
 - Data layer: typed gateway with fallback strategy:
   1. `window.__GIOUTUBE_BOOTSTRAP__` or `#app-bootstrap` payload.
   2. API calls (`/api/catalog`, `/api/watch?v=<id>`).
-  3. Local mock data for uninterrupted frontend work.
+  3. Legacy API compatibility (`/search`, `/stream?v=<id>`).
+  4. Local mock data for uninterrupted frontend work.
 - Testing: Vitest configured with `jsdom`.
 - Build output: `static/app` (compatible with current static folder layout).
 
@@ -28,6 +29,22 @@
 - Typecheck: `npm run typecheck`
 - Unit tests: `npm run test`
 - Production build: `npm run build`
+
+### Dev against external backend
+
+- Frontend dev server runs on `http://localhost:5173`.
+- Dev proxy forwards these paths to `http://localhost:5000` by default:
+  - `/api`
+  - `/search`
+  - `/stream`
+  - `/thumbnail`
+  - `/videos`
+  - `/subtitles`
+- Frontend serves these local assets in dev from `frontend/public`:
+  - `/static/_default_thumbnail.jpg`
+  - `/favicon.ico`
+- Override backend target with env var:
+  - PowerShell: `$env:VITE_DEV_BACKEND_URL='http://localhost:5000'; npm run dev`
 
 ## Backend integration contract
 
