@@ -23,6 +23,13 @@ function createMockContainer(
     subtitleVerifier: {
       verify: vi.fn()
     },
+    personalizationRepository: {
+      readSnapshot: vi.fn().mockReturnValue({
+        myList: [],
+        continueWatching: []
+      }),
+      writeSnapshot: vi.fn()
+    },
     getCatalog: vi.fn().mockResolvedValue({
       selectedCategory: "General",
       categories: ["General", "Subtitles"],

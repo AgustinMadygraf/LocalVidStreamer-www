@@ -1,7 +1,7 @@
 # TODO - Auditoria tecnica y GAP UI/UX (YouTube-like)
 
 Fecha de auditoria: 2026-02-14
-Iteracion actual: 5
+Iteracion actual: 6
 
 ## 1) Certezas existentes
 1. La app apunta a una replica cercana a YouTube.
@@ -12,18 +12,18 @@ Iteracion actual: 5
 6. Hay cobertura global baja en lineas/statements (~38%), aunque funciones y ramas estan mejor cubiertas.
 
 ## 2) Nuevas certezas (recomendacion final)
-1. `T-002`: el fallback a `mockData` debe quedar habilitado solo en `development/test`; en `production` se debe fallar con error explicito.
+1. `T-002`: el fallback a `mockData` queda habilitado solo en `development/test`; en `production` falla con error explicito.
 2. `T-003`: el primer alcance del puerto de persistencia cubre solo `my list` + `continue watching`; `watchEngagement` entra en fase 2.
-3. `T-006`: se recomienda actualizar Vitest a una version compatible con Vite 6 antes de introducir tests de componentes `.vue`.
-4. `T-009`: la home objetivo debe ser feed unico (estilo YouTube), no rieles por categoria.
-5. `T-009`: la navegacion objetivo debe incluir sidebar completa (Inicio, Shorts, Suscripciones, Biblioteca, Historial), con secciones mock donde aplique.
+3. `T-006`: antes de tests `.vue`, se recomienda upgrade de Vitest compatible con Vite 6.
+4. `T-009`: la home objetivo es feed unico (estilo YouTube), no rieles por categoria.
+5. `T-009`: la navegacion objetivo incluye sidebar completa (Inicio, Shorts, Suscripciones, Biblioteca, Historial).
 
 ## 3) Evaluacion de opciones (ventajas y desventajas)
 
 ### Q1 - Fallback a mocks en `production` vs solo `development/test`
 - Opcion A: mantener mocks en `production`.
   - Ventajas: UX no se corta si backend falla.
-  - Desventajas: oculta incidentes reales, dificulta monitoreo y puede mostrar datos ficticios en entorno real.
+  - Desventajas: oculta incidentes reales y puede mostrar datos ficticios en entorno real.
 - Opcion B: limitar mocks a `development/test`.
   - Ventajas: comportamiento productivo transparente, errores visibles y trazables.
   - Desventajas: UX degradada cuando backend cae.
@@ -69,40 +69,35 @@ Iteracion actual: 5
 
 ### Clean Architecture / DDD / SOLID
 - [Hecha][Alta][T-001] Corregir dependencia invalida `application -> features` para `SubtitleStatus`.
-- [En progreso][Alta][T-002] Separar `videoGateway` (infra/http) de reglas legacy y fallback a mocks en servicios especializados.
-  - Avance aplicado: modulo HTTP extraido a `src/services/videoGatewayHttp.ts`.
-  - Falta: extraer mapeos/reglas legacy y aplicar politica de fallback por entorno.
-- [En progreso][Alta][T-003] Introducir puertos para persistencia de personalizacion.
-  - Avance aplicado: tipos en `src/domain/personalization.ts` + puerto `src/application/ports/personalizationRepository.ts`.
-  - Falta: conectar store al puerto y desacoplar `localStorage` directo.
+- [Hecha][Alta][T-002] Separar `videoGateway` (infra/http) de reglas legacy y fallback a mocks en servicios especializados.
+  - Estado: `videoGateway` orquesta, `videoGatewayHttp` encapsula transporte, `videoGatewayLegacy` encapsula compatibilidad legacy y `videoGatewayFallback` aplica politica por entorno.
+- [Hecha][Alta][T-003] Introducir puertos para persistencia de personalizacion.
+  - Estado: tipos de personalizacion en dominio, puerto en aplicacion y store desacoplado de `localStorage` directo via `personalizationRepository`.
 
 ### Buenas practicas Vue + TypeScript
 - [Hecha][Alta][T-004] Corregir semantica visual de estados en `StatusBox`.
-- [En progreso][Media][T-005] Extraer composables de pagina (`CatalogPage`, `WatchPage`).
-  - Avance aplicado: `src/features/catalog/useCatalogSearchSync.ts`.
-  - Falta: extraer logica equivalente en `WatchPage`.
-- [Pendiente][Alta][T-006] Agregar pruebas de componentes UI criticos.
-  - Precondicion: upgrade Vitest compatible con Vite 6.
+- [Hecha][Alta][T-005] Extraer composables de pagina (`CatalogPage`, `WatchPage`) para reducir logica en componentes de vista.
+  - Estado: `useCatalogSearchSync` + `useWatchSocialActions` aplicados.
+- [En progreso][Media][T-006] Agregar pruebas de componentes UI criticos.
+  - Estado: existe `test:coverage` y base de unit tests estable.
+  - Falta: upgrade de Vitest/toolchain para habilitar tests `.vue` sin friccion de versiones.
 
 ### UI/UX GAP contra objetivo YouTube
 - [Hecha][Alta][T-007] Alinear metadatos base del shell (`lang=es`, titulo app).
 - [Hecha][Alta][T-008] Definir direccion visual objetivo.
-- [Pendiente][Alta][T-009] Implementar arquitectura de navegacion (feed unico + sidebar completa + chips globales).
+- [Hecha][Alta][T-009] Implementar arquitectura de navegacion (feed unico + sidebar completa + chips globales).
+  - Estado: sidebar completa activa, home en feed unico y chips globales funcionales.
 - [Hecha][Alta][T-010] Definir layout de watch page tipo YouTube.
 - [Hecha][Alta][T-011] Implementar acciones sociales mock en watch page.
-- [Pendiente][Media][T-012] Implementar skeletons y microinteracciones de foco/hover.
-  - Dependencia: T-009.
-- [Pendiente][Media][T-013] Auditoria de accesibilidad (teclado, foco visible, contraste, labels ARIA).
-  - Dependencias: T-009, T-011, T-012.
+- [Hecha][Alta][T-012] Implementar skeletons y microinteracciones de foco/hover.
+  - Estado: skeletons en Home y Watch + transiciones de cards/feed.
+- [En progreso][Media][T-013] Auditoria de accesibilidad (teclado, foco visible, contraste, labels ARIA).
+  - Avance: skip link, `aria-current`, `aria-pressed`, `aria-live` y mejoras de contraste base.
+  - Falta: auditoria formal (checklist completa WCAG AA y pruebas manuales de teclado por flujo).
 
 ## 5) Orden de ejecucion sugerido
-1. T-009
-2. T-012
-3. T-013
-4. T-002
-5. T-003
-6. T-005
-7. T-006
+1. T-006
+2. T-013
 
 ## 6) Cambios aplicados (iteraciones previas)
 1. Se elimino el acoplamiento de capas para `SubtitleStatus`.
@@ -113,6 +108,8 @@ Iteracion actual: 5
 6. Se movieron tipos de personalizacion a dominio y se agrego puerto de aplicacion.
 7. Se extrajo sincronizacion de busqueda de catalogo a composable.
 8. Se agrego `test:coverage` para estandarizar medicion de cobertura.
+9. Se migro Home a feed unico con sidebar completa y chips globales.
+10. Se agregaron skeletons y mejoras iniciales de accesibilidad global.
 
 ## 7) Preguntas abiertas
-- Ninguna bloqueante. Las decisiones anteriores quedan fijadas como base de ejecucion.
+1. Para T-006: autorizas ejecutar upgrade de `vitest` y `@vitest/coverage-v8` para habilitar tests de componentes `.vue` en esta rama?

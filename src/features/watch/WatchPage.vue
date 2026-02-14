@@ -5,24 +5,19 @@ import StatusBox from "@/components/StatusBox.vue";
 import SubtitleStatus from "@/components/SubtitleStatus.vue";
 import VideoCard from "@/components/VideoCard.vue";
 import { useWatchStore } from "@/features/watch/watchStore";
-import {
-  DEFAULT_CHANNEL_ID,
-  useWatchEngagementStore
-} from "@/features/watch/watchEngagementStore";
+import { useWatchSocialActions } from "@/features/watch/useWatchSocialActions";
 import { formatDuration } from "@/utils/time";
 import { usePersonalizationStore } from "@/features/personalization/personalizationStore";
 import { createSummaryFromWatchDetails } from "@/features/personalization/videoSummary";
 import type { VideoSummary } from "@/domain/video";
 
 const watchStore = useWatchStore();
-const engagementStore = useWatchEngagementStore();
 const personalizationStore = usePersonalizationStore();
 const route = useRoute();
 const player = ref<HTMLVideoElement | null>(null);
 const durationLabel = ref("Cargando...");
 const resolutionLabel = ref("Cargando...");
 const lastPersistedSecond = ref(0);
-const shareFeedback = ref<string | null>(null);
 
 const videoId = computed(() => {
   const raw = route.query.v;
@@ -53,19 +48,18 @@ const showSubtitleTrack = computed(() => {
   return watchStore.subtitleStatus.code !== "missing";
 });
 
-const isLiked = computed(() => {
-  const currentVideoId = watchStore.details?.id ?? "";
-  return engagementStore.isVideoLiked(currentVideoId);
-});
-
-const shareCount = computed(() => {
-  const currentVideoId = watchStore.details?.id ?? "";
-  return engagementStore.getShareCount(currentVideoId);
-});
-
-const isSubscribed = computed(() => {
-  return engagementStore.isChannelSubscribed(DEFAULT_CHANNEL_ID);
-});
+const currentVideoId = computed(() => watchStore.details?.id ?? "");
+const {
+  hydrate: hydrateWatchSocial,
+  isLiked,
+  shareCount,
+  isSubscribed,
+  shareFeedback,
+  toggleLike,
+  toggleSubscribe,
+  shareCurrentVideo,
+  resetShareFeedback
+} = useWatchSocialActions(currentVideoId);
 
 async function loadPage(): Promise<void> {
   await watchStore.load(videoId.value);
@@ -110,43 +104,6 @@ function toggleRelatedMyList(video: VideoSummary): void {
   personalizationStore.toggleMyList(video);
 }
 
-function toggleLike(): void {
-  const currentVideoId = watchStore.details?.id;
-
-  if (!currentVideoId) {
-    return;
-  }
-
-  engagementStore.toggleVideoLike(currentVideoId);
-}
-
-function toggleSubscribe(): void {
-  engagementStore.toggleChannelSubscription(DEFAULT_CHANNEL_ID);
-}
-
-async function shareCurrentVideo(): Promise<void> {
-  const currentVideoId = watchStore.details?.id;
-
-  if (!currentVideoId) {
-    return;
-  }
-
-  const nextShareCount = engagementStore.recordShare(currentVideoId);
-  const shareUrl = `${window.location.origin}/watch?v=${encodeURIComponent(currentVideoId)}`;
-
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      shareFeedback.value = `Enlace copiado. Compartido ${nextShareCount} veces.`;
-      return;
-    } catch {
-      // Fallback to inline URL message when clipboard API fails.
-    }
-  }
-
-  shareFeedback.value = `Enlace listo: ${shareUrl} (compartido ${nextShareCount} veces).`;
-}
-
 function onTimeUpdate(): void {
   persistProgress(false);
 }
@@ -187,7 +144,7 @@ function persistProgress(force: boolean): void {
 }
 
 onMounted(async () => {
-  engagementStore.hydrate();
+  hydrateWatchSocial();
   personalizationStore.hydrate();
   await loadPage();
 });
@@ -196,23 +153,22 @@ watch(videoId, async () => {
   durationLabel.value = "Cargando...";
   resolutionLabel.value = "Cargando...";
   lastPersistedSecond.value = 0;
-  shareFeedback.value = null;
+  resetShareFeedback();
   await loadPage();
 });
 </script>
 
 <template>
   <section class="container-xl py-3 d-grid gap-3 watch-page">
-    <StatusBox
-      v-if="watchStore.loading"
-      kind="loading"
-      message="Cargando reproductor..."
-    />
+    <section v-if="watchStore.loading" class="watch-skeleton" aria-label="Cargando reproductor">
+      <div class="watch-skeleton__player skeleton"></div>
+      <div class="watch-skeleton__panel skeleton"></div>
+    </section>
     <StatusBox v-else-if="watchStore.error" kind="error" :message="watchStore.error" />
 
     <template v-else-if="watchStore.details">
       <header class="d-grid gap-1">
-        <p class="text-uppercase small text-light-emphasis mb-0">Reproduciendo ahora</p>
+        <p class="text-uppercase small text-secondary mb-0">Reproduciendo ahora</p>
         <h1 class="display-6 fw-semibold mb-0">{{ watchStore.details.title }}</h1>
       </header>
 
@@ -221,6 +177,7 @@ watch(videoId, async () => {
           type="button"
           class="btn btn-sm"
           :class="isLiked ? 'btn-danger' : 'btn-outline-secondary'"
+          :aria-pressed="isLiked"
           @click="toggleLike"
         >
           {{ isLiked ? "Te gusta" : "Me gusta" }}
@@ -236,18 +193,19 @@ watch(videoId, async () => {
           type="button"
           class="btn btn-sm"
           :class="isSubscribed ? 'btn-dark' : 'btn-outline-dark'"
+          :aria-pressed="isSubscribed"
           @click="toggleSubscribe"
         >
           {{ isSubscribed ? "Suscrito" : "Suscribirse" }}
         </button>
-        <span v-if="shareFeedback" class="small text-secondary-emphasis">
+        <span v-if="shareFeedback" class="small text-secondary-emphasis" aria-live="polite">
           {{ shareFeedback }}
         </span>
       </section>
 
       <div class="row g-3">
         <article class="col-12 col-lg-8 d-grid gap-2">
-          <div class="card bg-black border-secondary-subtle overflow-hidden">
+          <div class="card border overflow-hidden">
             <video
               ref="player"
               class="w-100 player"
@@ -274,7 +232,7 @@ watch(videoId, async () => {
         </article>
 
         <aside class="col-12 col-lg-4">
-          <div class="card bg-dark border-secondary-subtle h-100">
+          <div class="card border h-100 watch-panel">
             <div class="card-body d-grid gap-3">
               <h2 class="h4 mb-0">Informacion del video</h2>
 
@@ -296,13 +254,14 @@ watch(videoId, async () => {
               <button
                 type="button"
                 class="btn"
-                :class="inMyList ? 'btn-outline-danger' : 'btn-outline-light'"
+                :class="inMyList ? 'btn-outline-danger' : 'btn-outline-secondary'"
+                :aria-pressed="inMyList"
                 @click="toggleMyList"
               >
                 {{ inMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}
               </button>
 
-              <a class="btn btn-danger" :href="watchStore.details.videoUrl" download>
+              <a class="btn btn-outline-danger" :href="watchStore.details.videoUrl" download>
                 Descargar video
               </a>
             </div>
@@ -332,13 +291,34 @@ watch(videoId, async () => {
   padding-bottom: 2.75rem;
 }
 
+.watch-skeleton {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.9rem;
+}
+
+.watch-skeleton__player {
+  min-height: min(55vw, 420px);
+  border-radius: 12px;
+}
+
+.watch-skeleton__panel {
+  min-height: min(55vw, 420px);
+  border-radius: 12px;
+}
+
 .watch-social-actions .btn {
   border-radius: 999px;
 }
 
 .player {
-  background: #000;
+  background: #111;
   max-height: min(72vh, 760px);
+}
+
+.watch-panel {
+  background: var(--surface-card);
+  border-color: var(--line-soft) !important;
 }
 
 .related-grid::-webkit-scrollbar {
@@ -346,7 +326,33 @@ watch(videoId, async () => {
 }
 
 .related-grid::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.25);
   border-radius: 999px;
+}
+
+.skeleton {
+  animation: skeleton-pulse 1.25s ease-in-out infinite;
+  background: linear-gradient(90deg, #efefef 0%, #e4e4e4 50%, #efefef 100%);
+  background-size: 200% 100%;
+}
+
+@keyframes skeleton-pulse {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 991px) {
+  .watch-skeleton {
+    grid-template-columns: 1fr;
+  }
+
+  .watch-skeleton__panel {
+    min-height: 220px;
+  }
 }
 </style>

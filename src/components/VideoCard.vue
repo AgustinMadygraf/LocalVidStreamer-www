@@ -25,18 +25,18 @@ function onToggleMyList(event: MouseEvent): void {
 </script>
 
 <template>
-  <article class="card text-bg-dark border-secondary-subtle video-card">
+  <article class="card border-0 shadow-sm video-card">
     <RouterLink class="video-card__link text-decoration-none text-reset" :to="props.video.watchUrl">
       <img
         class="card-img-top video-card__thumb"
         :src="props.video.thumbnailUrl"
         :alt="props.video.title"
       />
-      <div class="card-img-overlay video-card__overlay d-flex flex-column justify-content-end">
-        <p class="badge rounded-pill text-bg-danger align-self-start mb-2">
+      <div class="card-body d-grid gap-1">
+        <p class="badge rounded-pill text-bg-danger align-self-start mb-0">
           {{ props.video.category }}
         </p>
-        <h3 class="h6 fw-semibold mb-1">{{ props.video.title }}</h3>
+        <h3 class="h6 fw-semibold mb-0">{{ props.video.title }}</h3>
         <p class="small text-secondary mb-0">Reproducir</p>
       </div>
     </RouterLink>
@@ -45,7 +45,8 @@ function onToggleMyList(event: MouseEvent): void {
       <button
         type="button"
         class="btn btn-sm w-100"
-        :class="props.inMyList ? 'btn-outline-danger' : 'btn-outline-light'"
+        :class="props.inMyList ? 'btn-outline-danger' : 'btn-outline-secondary'"
+        :aria-pressed="props.inMyList"
         @click="onToggleMyList"
       >
         {{ props.inMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}
@@ -56,15 +57,16 @@ function onToggleMyList(event: MouseEvent): void {
 
 <style scoped>
 .video-card {
-  border-radius: 0.7rem;
+  border-radius: 0.8rem;
   overflow: hidden;
   min-width: 240px;
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  border: 1px solid var(--line-soft);
 }
 
 .video-card:hover {
-  transform: translateY(-6px) scale(1.03);
-  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.55);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(15, 15, 15, 0.12);
   z-index: 3;
 }
 
@@ -77,15 +79,7 @@ function onToggleMyList(event: MouseEvent): void {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-}
-
-.video-card__overlay {
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.55) 38%,
-    rgba(0, 0, 0, 0.08) 75%
-  );
+  background: #ececec;
 }
 
 @media (max-width: 700px) {

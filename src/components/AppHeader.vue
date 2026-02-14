@@ -25,8 +25,8 @@ function submitGlobalSearch(): void {
 </script>
 
 <template>
-  <header class="sticky-top border-bottom border-secondary-subtle app-header">
-    <div class="container-xl py-2 app-header__row">
+  <header class="sticky-top border-bottom app-header">
+    <div class="container-xxl py-2 app-header__row">
       <RouterLink class="brand-netflix text-decoration-none" to="/">
         Gioutube
       </RouterLink>
@@ -44,7 +44,9 @@ function submitGlobalSearch(): void {
       </form>
 
       <div class="app-header__actions">
-        <RouterLink class="btn btn-sm btn-outline-light" to="/">Inicio</RouterLink>
+        <RouterLink class="btn btn-sm btn-outline-secondary" to="/">Subir</RouterLink>
+        <button type="button" class="btn btn-sm btn-outline-secondary">Notificaciones</button>
+        <button type="button" class="btn btn-sm btn-danger">Cuenta</button>
       </div>
     </div>
   </header>
@@ -52,17 +54,13 @@ function submitGlobalSearch(): void {
 
 <style scoped>
 .app-header {
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.92),
-    rgba(0, 0, 0, 0.62)
-  );
-  backdrop-filter: blur(12px);
+  background: var(--surface-card);
+  border-color: var(--line-soft) !important;
 }
 
 .brand-netflix {
   font-family: "Bebas Neue", sans-serif;
-  color: var(--brand-bright);
+  color: var(--brand);
   font-size: 2rem;
   letter-spacing: 0.06em;
   line-height: 1;
@@ -85,12 +83,20 @@ function submitGlobalSearch(): void {
 
 .app-search__button {
   white-space: nowrap;
+  border: 1px solid var(--line-soft);
+}
+
+#global-search {
+  border: 1px solid var(--line-soft);
+  background: var(--surface-card);
+  color: var(--text-primary);
 }
 
 .app-header__actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 0.4rem;
   flex: 0 0 auto;
 }
 
@@ -102,6 +108,10 @@ function submitGlobalSearch(): void {
   .app-search {
     order: 3;
     flex: 1 0 100%;
+  }
+
+  .app-header__actions {
+    margin-left: auto;
   }
 }
 </style>

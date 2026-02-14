@@ -1,38 +1,128 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
+import { useRoute } from "vue-router";
+import type {
+  ContinueWatchingItem,
+  MyListItem
+} from "@/domain/personalization";
 import type { VideoSummary } from "@/domain/video";
 import StatusBox from "@/components/StatusBox.vue";
-import VideoCard from "@/components/VideoCard.vue";
 import { useCatalogStore } from "@/features/catalog/catalogStore";
 import { useCatalogSearchSync } from "@/features/catalog/useCatalogSearchSync";
 import { usePersonalizationStore } from "@/features/personalization/personalizationStore";
 
 const catalogStore = useCatalogStore();
 const personalizationStore = usePersonalizationStore();
+const route = useRoute();
 const { onSearchInput, syncSearchFromRoute } = useCatalogSearchSync(catalogStore);
 
-const heroVideo = computed(
-  () => catalogStore.filteredVideos[0] ?? catalogStore.catalog?.videos[0]
-);
+const activeSection = computed<"home" | "shorts" | "subscriptions" | "library" | "history">(() => {
+  const raw = route.query.section;
 
-const heroInMyList = computed(() => {
-  if (!heroVideo.value) {
-    return false;
+  if (
+    raw === "shorts" ||
+    raw === "subscriptions" ||
+    raw === "library" ||
+    raw === "history"
+  ) {
+    return raw;
   }
 
-  return personalizationStore.isInMyList(heroVideo.value.id);
+  return "home";
 });
 
-function toggleHeroMyList(): void {
-  if (!heroVideo.value) {
-    return;
+const sectionTitle = computed(() => {
+  if (activeSection.value === "shorts") {
+    return "Shorts";
   }
 
-  personalizationStore.toggleMyList(heroVideo.value);
+  if (activeSection.value === "subscriptions") {
+    return "Suscripciones";
+  }
+
+  if (activeSection.value === "library") {
+    return "Biblioteca";
+  }
+
+  if (activeSection.value === "history") {
+    return "Historial";
+  }
+
+  return "Inicio";
+});
+
+const sectionDescription = computed(() => {
+  if (activeSection.value === "shorts") {
+    return "Contenido rapido en formato corto (modo mock).";
+  }
+
+  if (activeSection.value === "subscriptions") {
+    return "Canales seguidos y novedades (modo mock).";
+  }
+
+  if (activeSection.value === "library") {
+    return "Tu coleccion guardada para acceso rapido.";
+  }
+
+  if (activeSection.value === "history") {
+    return "Retoma reproducciones recientes desde donde quedaste.";
+  }
+
+  return "Explora recomendaciones y resultados de busqueda en un feed unico.";
+});
+
+const showGlobalChips = computed(() => {
+  return activeSection.value === "home" || activeSection.value === "shorts";
+});
+
+const sectionVideos = computed<VideoSummary[]>(() => {
+  if (activeSection.value === "library") {
+    return personalizationStore.myListVideos;
+  }
+
+  if (activeSection.value === "history") {
+    return personalizationStore.continueWatchingItems;
+  }
+
+  if (activeSection.value === "subscriptions") {
+    return catalogStore.filteredVideos.filter((_, index) => index % 2 === 0);
+  }
+
+  if (activeSection.value === "shorts") {
+    return [...catalogStore.filteredVideos].reverse();
+  }
+
+  return catalogStore.filteredVideos;
+});
+
+const historyById = computed<Record<string, ContinueWatchingItem>>(() => {
+  return personalizationStore.continueWatchingItems.reduce<Record<string, ContinueWatchingItem>>(
+    (acc, item) => {
+      acc[item.id] = item;
+      return acc;
+    },
+    {}
+  );
+});
+
+const skeletonCount = computed(() => {
+  if (activeSection.value === "shorts") {
+    return 10;
+  }
+
+  return 8;
+});
+
+function setCategory(category: string): void {
+  catalogStore.setCategory(category);
 }
 
 function toggleMyList(video: VideoSummary): void {
   personalizationStore.toggleMyList(video);
+}
+
+function isMyListVideo(video: VideoSummary): boolean {
+  return personalizationStore.isInMyList(video.id);
 }
 
 function formatResumeLabel(seconds: number): string {
@@ -40,6 +130,16 @@ function formatResumeLabel(seconds: number): string {
   const minutes = Math.floor(whole / 60);
   const remainingSeconds = whole % 60;
   return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function historyMeta(video: VideoSummary): string | null {
+  const entry = historyById.value[video.id];
+
+  if (!entry) {
+    return null;
+  }
+
+  return `Retomar en ${formatResumeLabel(entry.positionSeconds)}`;
 }
 
 onMounted(async () => {
@@ -50,195 +150,201 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="container-xl py-3 d-grid gap-4 catalog-page">
-    <header class="card text-bg-dark border-0 hero-card overflow-hidden">
-      <img
-        class="hero-image"
-        :src="heroVideo?.thumbnailUrl ?? '/static/_default_thumbnail.jpg'"
-        :alt="heroVideo?.title ?? 'Portada principal'"
-      />
-      <div class="card-img-overlay hero-overlay d-flex flex-column justify-content-end">
-        <p class="text-uppercase small text-light-emphasis mb-1">Originales Gioutube</p>
-        <h1 class="display-5 fw-semibold mb-2">{{ heroVideo?.title ?? "Biblioteca local" }}</h1>
-        <p class="lead mb-3 hero-description">
-          Streaming privado con categorias, progreso de reproduccion y lista personal.
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-          <RouterLink v-if="heroVideo" :to="heroVideo.watchUrl" class="btn btn-danger btn-lg">
-            Reproducir
-          </RouterLink>
-          <button
-            type="button"
-            class="btn btn-lg"
-            :class="heroInMyList ? 'btn-outline-danger' : 'btn-outline-light'"
-            @click="toggleHeroMyList"
-          >
-            {{ heroInMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}
-          </button>
-        </div>
+  <section class="catalog-page d-grid gap-3" aria-label="Feed de videos">
+    <header class="feed-head card border-0 shadow-sm">
+      <div class="card-body d-grid gap-1">
+        <h1 class="h3 mb-0">{{ sectionTitle }}</h1>
+        <p class="mb-0 text-secondary">{{ sectionDescription }}</p>
       </div>
     </header>
 
-    <section v-if="personalizationStore.continueWatchingItems.length > 0" class="d-grid gap-3">
-      <div class="d-flex justify-content-between align-items-end">
-        <h2 class="h3 mb-0">Continuar viendo</h2>
-      </div>
-      <div class="row g-3">
-        <div
-          v-for="item in personalizationStore.continueWatchingItems"
-          :key="`resume-${item.id}`"
-          class="col-12 col-md-6 col-xl-4"
-        >
-          <RouterLink :to="item.watchUrl" class="card text-bg-dark border-secondary-subtle h-100 text-decoration-none">
-            <img class="card-img-top continue-thumb" :src="item.thumbnailUrl" :alt="item.title" />
-            <div class="card-body">
-              <h3 class="h5 mb-1">{{ item.title }}</h3>
-              <p class="small text-secondary mb-2">
-                Retomar desde {{ formatResumeLabel(item.positionSeconds) }}
-              </p>
-              <div class="progress" role="progressbar" aria-label="Progreso de reproduccion">
-                <div class="progress-bar bg-danger" :style="{ width: `${item.progressPercent}%` }"></div>
-              </div>
-            </div>
-          </RouterLink>
+    <section v-if="showGlobalChips" class="feed-toolbar card border-0 shadow-sm">
+      <div class="card-body d-grid gap-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-lg-8">
+            <label for="catalog-search" class="form-label mb-1">Buscar en videos</label>
+            <input
+              id="catalog-search"
+              :value="catalogStore.searchTerm"
+              type="search"
+              class="form-control"
+              placeholder="Buscar por titulo"
+              @input="onSearchInput"
+            />
+          </div>
+        </div>
+
+        <div class="feed-chips" role="toolbar" aria-label="Filtros globales por categoria">
+          <button
+            v-for="category in catalogStore.categories"
+            :key="category"
+            type="button"
+            class="btn btn-sm text-capitalize"
+            :class="category === catalogStore.activeCategory ? 'btn-danger' : 'btn-outline-secondary'"
+            :aria-pressed="category === catalogStore.activeCategory"
+            @click="setCategory(category)"
+          >
+            {{ category }}
+          </button>
         </div>
       </div>
     </section>
 
-    <section v-if="personalizationStore.myListVideos.length > 0" class="d-grid gap-3">
-      <h2 class="h3 mb-0">Mi lista</h2>
-      <div class="video-scroll d-flex gap-3 overflow-auto pb-2">
-        <VideoCard
-          v-for="video in personalizationStore.myListVideos"
-          :key="`my-list-${video.id}`"
-          :video="video"
-          :in-my-list="personalizationStore.isInMyList(video.id)"
-          :show-my-list-action="true"
-          @toggle-my-list="toggleMyList"
-        />
-      </div>
-    </section>
+    <StatusBox v-if="catalogStore.error" kind="error" :message="catalogStore.error" />
 
-    <section class="card bg-dark border-secondary-subtle p-3 d-grid gap-3">
-      <div class="row g-3 align-items-end">
-        <div class="col-lg-7">
-          <p class="text-uppercase small text-light-emphasis mb-1">Explorar</p>
-          <h2 class="h3 mb-0">Catalogo</h2>
+    <section v-else-if="catalogStore.loading" class="feed-grid" aria-label="Cargando videos">
+      <article v-for="item in skeletonCount" :key="`sk-${item}`" class="feed-card card border-0 shadow-sm">
+        <div class="feed-card__thumb feed-card__thumb--skeleton skeleton"></div>
+        <div class="feed-card__body">
+          <div class="skeleton skeleton-line skeleton-line--title"></div>
+          <div class="skeleton skeleton-line"></div>
         </div>
-        <div class="col-lg-5">
-          <label for="catalog-search" class="form-label">Buscar</label>
-          <input
-            id="catalog-search"
-            :value="catalogStore.searchTerm"
-            type="search"
-            class="form-control"
-            placeholder="Buscar por titulo"
-            @input="onSearchInput"
-          />
-        </div>
-      </div>
-
-      <div class="d-flex flex-wrap gap-2" role="toolbar" aria-label="Filtros por categoria">
-        <button
-          v-for="category in catalogStore.categories"
-          :key="category"
-          type="button"
-          class="btn btn-sm text-capitalize"
-          :class="category === catalogStore.activeCategory ? 'btn-danger' : 'btn-outline-light'"
-          @click="catalogStore.setCategory(category)"
-        >
-          {{ category }}
-        </button>
-      </div>
+      </article>
     </section>
 
     <StatusBox
-      v-if="catalogStore.loading"
-      kind="loading"
-      message="Cargando catalogo..."
-    />
-    <StatusBox
-      v-else-if="catalogStore.error"
-      kind="error"
-      :message="catalogStore.error"
-    />
-    <StatusBox
-      v-else-if="catalogStore.filteredVideos.length === 0"
+      v-else-if="sectionVideos.length === 0"
       kind="empty"
-      message="No hay videos para los filtros actuales."
+      message="No hay videos para este filtro o seccion."
     />
 
-    <div v-else class="d-grid gap-4">
-      <section
-        v-for="group in catalogStore.groupedVideos"
-        :key="group.category"
-        class="d-grid gap-2"
+    <section v-else class="feed-grid">
+      <article
+        v-for="video in sectionVideos"
+        :key="video.id"
+        class="feed-card card border-0 shadow-sm"
       >
-        <h3 class="h4 mb-0">{{ group.category }}</h3>
-        <div class="video-scroll d-flex gap-3 overflow-auto pb-2">
-          <VideoCard
-            v-for="video in group.videos"
-            :key="video.id"
-            :video="video"
-            :in-my-list="personalizationStore.isInMyList(video.id)"
-            :show-my-list-action="true"
-            @toggle-my-list="toggleMyList"
-          />
+        <RouterLink class="feed-card__thumb-link" :to="video.watchUrl">
+          <img class="feed-card__thumb" :src="video.thumbnailUrl" :alt="video.title" />
+        </RouterLink>
+
+        <div class="feed-card__body">
+          <RouterLink class="feed-card__title-link" :to="video.watchUrl">
+            <h2 class="feed-card__title">{{ video.title }}</h2>
+          </RouterLink>
+          <p class="feed-card__meta mb-1">{{ video.category }}</p>
+          <p v-if="historyMeta(video)" class="feed-card__resume mb-0">{{ historyMeta(video) }}</p>
+
+          <button
+            type="button"
+            class="btn btn-sm mt-2"
+            :class="isMyListVideo(video) ? 'btn-outline-danger' : 'btn-outline-secondary'"
+            :aria-pressed="isMyListVideo(video)"
+            @click="toggleMyList(video)"
+          >
+            {{ isMyListVideo(video) ? "Quitar de mi lista" : "Guardar" }}
+          </button>
         </div>
-      </section>
-    </div>
+      </article>
+    </section>
   </section>
 </template>
 
 <style scoped>
 .catalog-page {
-  padding-bottom: 2.75rem;
+  padding-bottom: 2rem;
 }
 
-.hero-card {
-  min-height: min(60vw, 480px);
+.feed-head,
+.feed-toolbar {
+  background: var(--surface-card);
 }
 
-.hero-image {
+.feed-chips {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.feed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.feed-card {
+  overflow: hidden;
+  background: var(--surface-card);
+  border: 1px solid var(--line-soft) !important;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.feed-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(15, 15, 15, 0.12) !important;
+}
+
+.feed-card__thumb-link {
+  display: block;
+}
+
+.feed-card__thumb {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hero-overlay {
-  background: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.9) 0%,
-    rgba(0, 0, 0, 0.45) 55%,
-    rgba(0, 0, 0, 0.2) 100%
-  );
-}
-
-.hero-description {
-  max-width: 52ch;
-}
-
-.continue-thumb {
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  background: #e8e8e8;
 }
 
-.progress {
-  height: 0.42rem;
+.feed-card__body {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem;
 }
 
-.video-scroll::-webkit-scrollbar {
-  height: 8px;
+.feed-card__title-link {
+  text-decoration: none;
 }
 
-.video-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
+.feed-card__title {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.feed-card__meta {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.feed-card__resume {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.feed-card__thumb--skeleton {
+  border-radius: 0;
+}
+
+.skeleton {
+  animation: skeleton-pulse 1.25s ease-in-out infinite;
+  background: linear-gradient(90deg, #efefef 0%, #e4e4e4 50%, #efefef 100%);
+  background-size: 200% 100%;
+  border-radius: 8px;
+}
+
+.skeleton-line {
+  height: 12px;
+}
+
+.skeleton-line--title {
+  height: 16px;
+  width: 76%;
+}
+
+@keyframes skeleton-pulse {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 @media (max-width: 991px) {
-  .hero-card {
-    min-height: 320px;
+  .feed-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   }
 }
 </style>

@@ -11,7 +11,7 @@ import "@/styles/main.css";
 const app = createApp(App);
 
 setAppContainer(appContainer);
-document.documentElement.setAttribute("data-bs-theme", "dark");
+document.documentElement.setAttribute("data-bs-theme", "light");
 
 app.use(createPinia());
 app.use(router);

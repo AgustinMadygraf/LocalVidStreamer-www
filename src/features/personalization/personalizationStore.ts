@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
+import { getAppContainer } from "@/application/runtimeContainer";
 import type {
   ContinueWatchingItem,
   MyListItem
@@ -10,10 +11,6 @@ import {
   createMyListItem,
   sortByMostRecent
 } from "@/features/personalization/personalization.domain";
-import {
-  readPersonalizationSnapshot,
-  writePersonalizationSnapshot
-} from "@/features/personalization/personalizationStorage";
 
 const MAX_MY_LIST_ITEMS = 48;
 const MAX_CONTINUE_WATCHING_ITEMS = 24;
@@ -30,7 +27,7 @@ export const usePersonalizationStore = defineStore("personalization", () => {
       return;
     }
 
-    const snapshot = readPersonalizationSnapshot();
+    const snapshot = getAppContainer().personalizationRepository.readSnapshot();
     myListItems.value = snapshot.myList;
     continueWatchingItems.value = sortByMostRecent(snapshot.continueWatching);
     hydrated.value = true;
@@ -117,7 +114,7 @@ export const usePersonalizationStore = defineStore("personalization", () => {
   }
 
   function persist(): void {
-    writePersonalizationSnapshot({
+    getAppContainer().personalizationRepository.writeSnapshot({
       myList: myListItems.value,
       continueWatching: continueWatchingItems.value
     });
