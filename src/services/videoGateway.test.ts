@@ -120,6 +120,26 @@ describe("videoGateway legacy compatibility", () => {
     expect(details.subtitleUrl).toBe("/subtitles/Series%2FE01.mkv");
   });
 
+  it("encodes hash in media URLs to avoid browser fragment truncation", async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    fetchMock.mockResolvedValueOnce(
+      createJsonResponse(200, {
+        id: "Movies/Test#Sample.mp4",
+        title: "Test Sample",
+        videoUrl: "/video/Movies/Test#Sample.mp4",
+        subtitleUrl: "/subtitles/Movies/Test#Sample.srt",
+        extension: "MP4",
+        related: []
+      })
+    );
+
+    const details = await loadWatchDetails("Movies/Test#Sample.mp4");
+
+    expect(details.videoUrl).toBe("/video/Movies/Test%23Sample.mp4");
+    expect(details.subtitleUrl).toBe("/subtitles/Movies/Test%23Sample.srt");
+  });
+
   it("skips modern watch endpoint after catalog 404 switches gateway to legacy mode", async () => {
     const fetchMock = vi.mocked(fetch);
 

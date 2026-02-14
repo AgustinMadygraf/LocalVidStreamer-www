@@ -93,18 +93,27 @@ export function withDerivedSubtitleUrl(
   fallbackVideoId?: string
 ): WatchDetails {
   const normalizedId = resolveWatchId(details.id, fallbackVideoId);
-  const subtitleUrl = details.subtitleUrl?.trim();
+  const videoUrl = sanitizeMediaUrl(details.videoUrl);
+  const subtitleUrl = sanitizeOptionalMediaUrl(details.subtitleUrl);
+  const normalizedBase = {
+    ...details,
+    id: normalizedId,
+    videoUrl
+  };
 
   if (subtitleUrl || !isMkvVideo(normalizedId)) {
-    return {
-      ...details,
-      id: normalizedId
-    };
+    if (subtitleUrl) {
+      return {
+        ...normalizedBase,
+        subtitleUrl
+      };
+    }
+
+    return normalizedBase;
   }
 
   return {
-    ...details,
-    id: normalizedId,
+    ...normalizedBase,
     subtitleUrl: buildLegacySubtitleUrl(normalizedId)
   };
 }
@@ -129,4 +138,22 @@ function normalizeVideoId(videoId: unknown): string {
 
 function isMkvVideo(videoId: string): boolean {
   return videoId.toLowerCase().endsWith(".mkv");
+}
+
+function sanitizeMediaUrl(url: string): string {
+  return url.replaceAll("#", "%23");
+}
+
+function sanitizeOptionalMediaUrl(url?: string): string | undefined {
+  if (typeof url !== "string") {
+    return undefined;
+  }
+
+  const trimmed = url.trim();
+
+  if (!trimmed) {
+    return undefined;
+  }
+
+  return sanitizeMediaUrl(trimmed);
 }
