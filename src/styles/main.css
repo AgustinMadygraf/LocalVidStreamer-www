@@ -1,19 +1,47 @@
 @import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;700;800&display=swap");
 
 :root {
-  --surface-app: #f9f9f9;
+  --space-1: 0.5rem;
+  --space-2: 0.75rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --space-6: 2.5rem;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 2px 6px rgba(15, 15, 15, 0.06);
+  --shadow-md: 0 10px 24px rgba(15, 15, 15, 0.12);
+  --shadow-lg: 0 16px 36px rgba(15, 15, 15, 0.16);
+
+  --surface-app: #f7f7f8;
   --surface-card: #ffffff;
-  --surface-active: #f2f2f2;
-  --surface-hover: #f1f1f1;
-  --line-soft: #d9d9d9;
+  --surface-subtle: #f2f3f4;
+  --surface-active: #eceff1;
+  --surface-hover: #f1f3f4;
+
+  --line-soft: #dfe3e6;
+  --line-strong: #c8cfd4;
+
   --brand: #ff0033;
   --brand-bright: #ff3259;
+
   --text-primary: #0f0f0f;
-  --text-secondary: #4c4c4c;
-  --text-muted: #6b6b6b;
+  --text-secondary: #45484d;
+  --text-muted: #697179;
+
   --ok: #1ca34a;
   --warn: #c87600;
   --danger: #ce2e2e;
+
+  --font-ui: "Manrope", "Segoe UI", sans-serif;
+  --font-brand: "Bebas Neue", sans-serif;
+
+  --layout-sidebar-expanded: 236px;
+  --layout-sidebar-collapsed: 84px;
 }
 
 [data-bs-theme="light"] {
@@ -38,18 +66,24 @@ body,
   min-height: 100%;
 }
 
+html {
+  font-size: 16px;
+}
+
 body {
-  font-family: "Manrope", "Segoe UI", sans-serif;
+  font-family: var(--font-ui);
   line-height: 1.45;
   color: var(--text-primary);
-  background: var(--surface-app);
+  background: radial-gradient(circle at 20% -10%, #ffffff 0%, var(--surface-app) 54%);
 }
 
 h1,
 h2,
-h3 {
-  font-family: "Manrope", sans-serif;
+h3,
+h4 {
+  font-family: var(--font-ui);
   letter-spacing: 0;
+  color: var(--text-primary);
 }
 
 a {
@@ -57,11 +91,13 @@ a {
 }
 
 input,
-button {
+button,
+select,
+textarea {
   font: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand-bright);
+  outline: 3px solid color-mix(in srgb, var(--brand-bright) 72%, white 28%);
   outline-offset: 2px;
 }

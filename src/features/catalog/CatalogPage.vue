@@ -2,11 +2,11 @@
 import { computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import type {
-  ContinueWatchingItem,
-  MyListItem
+  ContinueWatchingItem
 } from "@/domain/personalization";
 import type { VideoSummary } from "@/domain/video";
 import StatusBox from "@/components/StatusBox.vue";
+import VideoCard from "@/components/VideoCard.vue";
 import { useCatalogStore } from "@/features/catalog/catalogStore";
 import { useCatalogSearchSync } from "@/features/catalog/useCatalogSearchSync";
 import { usePersonalizationStore } from "@/features/personalization/personalizationStore";
@@ -14,7 +14,7 @@ import { usePersonalizationStore } from "@/features/personalization/personalizat
 const catalogStore = useCatalogStore();
 const personalizationStore = usePersonalizationStore();
 const route = useRoute();
-const { onSearchInput, syncSearchFromRoute } = useCatalogSearchSync(catalogStore);
+const { syncSearchFromRoute } = useCatalogSearchSync(catalogStore);
 
 const activeSection = computed<"home" | "shorts" | "subscriptions" | "library" | "history">(() => {
   const raw = route.query.section;
@@ -121,6 +121,10 @@ function toggleMyList(video: VideoSummary): void {
   personalizationStore.toggleMyList(video);
 }
 
+function addToList(video: VideoSummary): void {
+  personalizationStore.addToMyList(video);
+}
+
 function isMyListVideo(video: VideoSummary): boolean {
   return personalizationStore.isInMyList(video.id);
 }
@@ -159,21 +163,7 @@ onMounted(async () => {
     </header>
 
     <section v-if="showGlobalChips" class="feed-toolbar card border-0 shadow-sm">
-      <div class="card-body d-grid gap-3">
-        <div class="row g-2 align-items-end">
-          <div class="col-lg-8">
-            <label for="catalog-search" class="form-label mb-1">Buscar en videos</label>
-            <input
-              id="catalog-search"
-              :value="catalogStore.searchTerm"
-              type="search"
-              class="form-control"
-              placeholder="Buscar por titulo"
-              @input="onSearchInput"
-            />
-          </div>
-        </div>
-
+      <div class="card-body">
         <div class="feed-chips" role="toolbar" aria-label="Filtros globales por categoria">
           <button
             v-for="category in catalogStore.categories"
@@ -210,38 +200,15 @@ onMounted(async () => {
     />
 
     <section id="catalog-feed-results" v-else class="feed-grid">
-      <article
+      <VideoCard
         v-for="video in sectionVideos"
         :key="video.id"
-        class="feed-card card border-0 shadow-sm"
-      >
-        <RouterLink class="feed-card__thumb-link" :to="video.watchUrl">
-          <img class="feed-card__thumb" :src="video.thumbnailUrl" :alt="video.title" />
-        </RouterLink>
-
-        <div class="feed-card__body">
-          <RouterLink class="feed-card__title-link" :to="video.watchUrl">
-            <h2 class="feed-card__title">{{ video.title }}</h2>
-          </RouterLink>
-          <p class="feed-card__meta mb-1">{{ video.category }}</p>
-          <p v-if="historyMeta(video)" class="feed-card__resume mb-0">{{ historyMeta(video) }}</p>
-
-          <button
-            type="button"
-            class="btn btn-sm mt-2"
-            :class="isMyListVideo(video) ? 'btn-outline-danger' : 'btn-outline-secondary'"
-            :aria-pressed="isMyListVideo(video)"
-            :aria-label="
-              isMyListVideo(video)
-                ? `Quitar ${video.title} de mi lista`
-                : `Guardar ${video.title} en mi lista`
-            "
-            @click="toggleMyList(video)"
-          >
-            {{ isMyListVideo(video) ? "Quitar de mi lista" : "Guardar" }}
-          </button>
-        </div>
-      </article>
+        :video="video"
+        :in-my-list="isMyListVideo(video)"
+        :resume-label="historyMeta(video)"
+        @toggle-my-list="toggleMyList"
+        @add-to-list="addToList"
+      />
     </section>
   </section>
 </template>
@@ -254,68 +221,45 @@ onMounted(async () => {
 .feed-head,
 .feed-toolbar {
   background: var(--surface-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-soft) !important;
 }
 
 .feed-chips {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  padding-bottom: var(--space-1);
+}
+
+.feed-chips .btn {
+  border-radius: var(--radius-pill);
+  flex: 0 0 auto;
+  padding-inline: var(--space-3);
+  font-weight: 600;
 }
 
 .feed-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .feed-card {
   overflow: hidden;
   background: var(--surface-card);
-  border: 1px solid var(--line-soft) !important;
-  transition: transform 180ms ease, box-shadow 180ms ease;
-}
-
-.feed-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(15, 15, 15, 0.12) !important;
-}
-
-.feed-card__thumb-link {
-  display: block;
-}
-
-.feed-card__thumb {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  background: #e8e8e8;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
 }
 
 .feed-card__body {
   display: grid;
-  gap: 0.2rem;
-  padding: 0.75rem;
-}
-
-.feed-card__title-link {
-  text-decoration: none;
-}
-
-.feed-card__title {
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.25;
-  color: var(--text-primary);
-}
-
-.feed-card__meta {
-  color: var(--text-secondary);
-  font-size: 0.84rem;
-}
-
-.feed-card__resume {
-  color: var(--text-muted);
-  font-size: 0.8rem;
+  gap: var(--space-1);
+  padding: var(--space-3);
 }
 
 .feed-card__thumb--skeleton {
@@ -349,8 +293,38 @@ onMounted(async () => {
 }
 
 @media (max-width: 991px) {
+  .catalog-page {
+    gap: var(--space-2) !important;
+  }
+}
+
+@media (min-width: 576px) {
   .feed-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 992px) {
+  .feed-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .feed-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1400px) {
+  .feed-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1800px) {
+  .feed-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 </style>

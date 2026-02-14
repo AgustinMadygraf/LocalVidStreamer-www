@@ -4,12 +4,13 @@ import { useRoute } from "vue-router";
 import StatusBox from "@/components/StatusBox.vue";
 import SubtitleStatus from "@/components/SubtitleStatus.vue";
 import VideoCard from "@/components/VideoCard.vue";
-import { useWatchStore } from "@/features/watch/watchStore";
-import { useWatchSocialActions } from "@/features/watch/useWatchSocialActions";
-import { formatDuration } from "@/utils/time";
+import type { VideoSummary } from "@/domain/video";
 import { usePersonalizationStore } from "@/features/personalization/personalizationStore";
 import { createSummaryFromWatchDetails } from "@/features/personalization/videoSummary";
-import type { VideoSummary } from "@/domain/video";
+import { useWatchSocialActions } from "@/features/watch/useWatchSocialActions";
+import { useWatchStore } from "@/features/watch/watchStore";
+import { displayTitle } from "@/utils/displayTitle";
+import { formatDuration } from "@/utils/time";
 
 const watchStore = useWatchStore();
 const personalizationStore = usePersonalizationStore();
@@ -30,6 +31,14 @@ const currentSummary = computed(() => {
   }
 
   return createSummaryFromWatchDetails(watchStore.details);
+});
+
+const displayWatchTitle = computed(() => {
+  if (!watchStore.details) {
+    return "";
+  }
+
+  return displayTitle(watchStore.details.title);
 });
 
 const inMyList = computed(() => {
@@ -75,13 +84,13 @@ function onMetadataLoaded(): void {
   durationLabel.value = formatDuration(node.duration);
   resolutionLabel.value = `${node.videoWidth}x${node.videoHeight}`;
 
-  const currentVideoId = watchStore.details?.id;
+  const activeVideoId = watchStore.details?.id;
 
-  if (!currentVideoId) {
+  if (!activeVideoId) {
     return;
   }
 
-  const tracked = personalizationStore.getContinueWatchingByVideoId(currentVideoId);
+  const tracked = personalizationStore.getContinueWatchingByVideoId(activeVideoId);
 
   if (!tracked) {
     return;
@@ -104,6 +113,10 @@ function toggleRelatedMyList(video: VideoSummary): void {
   personalizationStore.toggleMyList(video);
 }
 
+function addRelatedToList(video: VideoSummary): void {
+  personalizationStore.addToMyList(video);
+}
+
 function onTimeUpdate(): void {
   persistProgress(false);
 }
@@ -113,13 +126,13 @@ function onPause(): void {
 }
 
 function onEnded(): void {
-  const currentVideoId = watchStore.details?.id;
+  const activeVideoId = watchStore.details?.id;
 
-  if (!currentVideoId) {
+  if (!activeVideoId) {
     return;
   }
 
-  personalizationStore.clearProgress(currentVideoId);
+  personalizationStore.clearProgress(activeVideoId);
 }
 
 function persistProgress(force: boolean): void {
@@ -159,7 +172,7 @@ watch(videoId, async () => {
 </script>
 
 <template>
-  <section class="container-xl py-3 d-grid gap-3 watch-page">
+  <section class="watch-page py-3 d-grid gap-3">
     <section v-if="watchStore.loading" class="watch-skeleton" aria-label="Cargando reproductor">
       <div class="watch-skeleton__player skeleton"></div>
       <div class="watch-skeleton__panel skeleton"></div>
@@ -167,58 +180,15 @@ watch(videoId, async () => {
     <StatusBox v-else-if="watchStore.error" kind="error" :message="watchStore.error" />
 
     <template v-else-if="watchStore.details">
-      <header class="d-grid gap-1">
-        <p class="text-uppercase small text-secondary mb-0">Reproduciendo ahora</p>
-        <h1 class="display-6 fw-semibold mb-0">{{ watchStore.details.title }}</h1>
-      </header>
-
-      <section class="d-flex flex-wrap align-items-center gap-2 watch-social-actions">
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="isLiked ? 'btn-danger' : 'btn-outline-secondary'"
-          :aria-pressed="isLiked"
-          :aria-label="
-            isLiked ? `Quitar me gusta a ${watchStore.details.title}` : `Marcar me gusta en ${watchStore.details.title}`
-          "
-          @click="toggleLike"
-        >
-          {{ isLiked ? "Te gusta" : "Me gusta" }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm btn-outline-secondary"
-          :aria-label="`Compartir ${watchStore.details.title}`"
-          @click="shareCurrentVideo"
-        >
-          Compartir ({{ shareCount }})
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="isSubscribed ? 'btn-dark' : 'btn-outline-dark'"
-          :aria-pressed="isSubscribed"
-          :aria-label="
-            isSubscribed ? `Cancelar suscripcion a ${watchStore.details.title}` : `Suscribirse para ${watchStore.details.title}`
-          "
-          @click="toggleSubscribe"
-        >
-          {{ isSubscribed ? "Suscrito" : "Suscribirse" }}
-        </button>
-        <span v-if="shareFeedback" class="small text-secondary-emphasis" aria-live="polite">
-          {{ shareFeedback }}
-        </span>
-      </section>
-
-      <div class="row g-3">
-        <article class="col-12 col-lg-8 d-grid gap-2">
-          <div class="card border overflow-hidden">
+      <div class="watch-layout">
+        <article class="watch-main d-grid gap-3">
+          <div class="watch-player card border-0 overflow-hidden">
             <video
               ref="player"
               class="w-100 player"
               controls
               autoplay
-              :aria-label="`Reproductor de video: ${watchStore.details.title}`"
+              :aria-label="`Reproductor de video: ${displayWatchTitle}`"
               :src="watchStore.details.videoUrl"
               @loadedmetadata="onMetadataLoaded"
               @timeupdate="onTimeUpdate"
@@ -237,110 +207,189 @@ watch(videoId, async () => {
           </div>
 
           <SubtitleStatus :status="watchStore.subtitleStatus" />
+
+          <header class="watch-main__header d-grid gap-1">
+            <p class="text-uppercase small text-secondary mb-0">Reproduciendo ahora</p>
+            <h1 class="watch-main__title mb-0">{{ displayWatchTitle }}</h1>
+          </header>
+
+          <section class="d-flex flex-wrap align-items-center gap-2 watch-social-actions">
+            <button
+              type="button"
+              class="btn btn-sm"
+              :class="isLiked ? 'btn-danger' : 'btn-outline-secondary'"
+              :aria-pressed="isLiked"
+              :aria-label="
+                isLiked ? `Quitar me gusta a ${displayWatchTitle}` : `Marcar me gusta en ${displayWatchTitle}`
+              "
+              @click="toggleLike"
+            >
+              {{ isLiked ? "Te gusta" : "Me gusta" }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              :aria-label="`Compartir ${displayWatchTitle}`"
+              @click="shareCurrentVideo"
+            >
+              Compartir ({{ shareCount }})
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              :class="isSubscribed ? 'btn-dark' : 'btn-outline-dark'"
+              :aria-pressed="isSubscribed"
+              :aria-label="
+                isSubscribed ? `Cancelar suscripcion a ${displayWatchTitle}` : `Suscribirse para ${displayWatchTitle}`
+              "
+              @click="toggleSubscribe"
+            >
+              {{ isSubscribed ? "Suscrito" : "Suscribirse" }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              :class="inMyList ? 'btn-outline-danger' : 'btn-outline-secondary'"
+              :aria-pressed="inMyList"
+              :aria-label="
+                inMyList
+                  ? `Quitar ${displayWatchTitle} de mi lista`
+                  : `Guardar ${displayWatchTitle} en mi lista`
+              "
+              @click="toggleMyList"
+            >
+              {{ inMyList ? "Guardado" : "Guardar" }}
+            </button>
+            <a class="btn btn-sm btn-outline-secondary" :href="watchStore.details.videoUrl" download>
+              Descargar
+            </a>
+            <span v-if="shareFeedback" class="small text-secondary-emphasis" aria-live="polite">
+              {{ shareFeedback }}
+            </span>
+          </section>
+
+          <p class="watch-description mb-0">
+            Reproduccion local del archivo <strong>{{ watchStore.details.id }}</strong>.
+            El contenido social se mantiene en modo mock para esta fase.
+          </p>
+
+          <details class="watch-details">
+            <summary>Detalles del video</summary>
+            <dl class="mb-0 d-grid gap-2">
+              <div class="d-flex justify-content-between gap-2">
+                <dt class="text-secondary-emphasis mb-0">Duracion</dt>
+                <dd class="mb-0 fw-semibold">{{ durationLabel }}</dd>
+              </div>
+              <div class="d-flex justify-content-between gap-2">
+                <dt class="text-secondary-emphasis mb-0">Resolucion</dt>
+                <dd class="mb-0 fw-semibold">{{ resolutionLabel }}</dd>
+              </div>
+              <div class="d-flex justify-content-between gap-2">
+                <dt class="text-secondary-emphasis mb-0">Formato</dt>
+                <dd class="mb-0 fw-semibold">{{ watchStore.details.extension }}</dd>
+              </div>
+            </dl>
+          </details>
         </article>
 
-        <aside class="col-12 col-lg-4">
-          <div class="card border h-100 watch-panel">
-            <div class="card-body d-grid gap-3">
-              <h2 class="h4 mb-0">Informacion del video</h2>
-
-              <dl class="mb-0 d-grid gap-2">
-                <div class="d-flex justify-content-between gap-2">
-                  <dt class="text-secondary-emphasis mb-0">Duracion</dt>
-                  <dd class="mb-0 fw-semibold">{{ durationLabel }}</dd>
-                </div>
-                <div class="d-flex justify-content-between gap-2">
-                  <dt class="text-secondary-emphasis mb-0">Resolucion</dt>
-                  <dd class="mb-0 fw-semibold">{{ resolutionLabel }}</dd>
-                </div>
-                <div class="d-flex justify-content-between gap-2">
-                  <dt class="text-secondary-emphasis mb-0">Formato</dt>
-                  <dd class="mb-0 fw-semibold">{{ watchStore.details.extension }}</dd>
-                </div>
-              </dl>
-
-              <button
-                type="button"
-                class="btn"
-                :class="inMyList ? 'btn-outline-danger' : 'btn-outline-secondary'"
-                :aria-pressed="inMyList"
-                :aria-label="
-                  inMyList
-                    ? `Quitar ${watchStore.details.title} de mi lista`
-                    : `Agregar ${watchStore.details.title} a mi lista`
-                "
-                @click="toggleMyList"
-              >
-                {{ inMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}
-              </button>
-
-              <a class="btn btn-outline-danger" :href="watchStore.details.videoUrl" download>
-                Descargar video
-              </a>
-            </div>
+        <aside class="watch-related" aria-label="Videos relacionados">
+          <h2 class="watch-related__title">Videos relacionados</h2>
+          <div class="watch-related__list">
+            <VideoCard
+              v-for="video in watchStore.relatedVideos"
+              :key="video.id"
+              :video="video"
+              layout="compact"
+              :in-my-list="personalizationStore.isInMyList(video.id)"
+              @toggle-my-list="toggleRelatedMyList"
+              @add-to-list="addRelatedToList"
+            />
           </div>
         </aside>
       </div>
-
-      <section class="d-grid gap-2" aria-label="Videos relacionados">
-        <h2 class="h3 mb-0">Videos relacionados</h2>
-        <div class="related-grid d-flex gap-3 overflow-auto pb-2">
-          <VideoCard
-            v-for="video in watchStore.relatedVideos"
-            :key="video.id"
-            :video="video"
-            :in-my-list="personalizationStore.isInMyList(video.id)"
-            :show-my-list-action="true"
-            @toggle-my-list="toggleRelatedMyList"
-          />
-        </div>
-      </section>
     </template>
   </section>
 </template>
 
 <style scoped>
 .watch-page {
-  padding-bottom: 2.75rem;
+  padding-bottom: var(--space-6);
+}
+
+.watch-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.watch-main__title {
+  font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+  line-height: 1.25;
+}
+
+.watch-player {
+  border: 1px solid var(--line-soft) !important;
+  border-radius: var(--radius-lg);
+}
+
+.watch-social-actions .btn {
+  border-radius: var(--radius-pill);
+}
+
+.watch-description {
+  background: var(--surface-card);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.watch-details {
+  background: var(--surface-card);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+
+.watch-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+.watch-related {
+  min-width: 0;
+}
+
+.watch-related__title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.2rem;
+}
+
+.watch-related__list {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .watch-skeleton {
   display: grid;
   grid-template-columns: 2fr 1fr;
-  gap: 0.9rem;
+  gap: var(--space-3);
 }
 
 .watch-skeleton__player {
-  min-height: min(55vw, 420px);
-  border-radius: 12px;
+  min-height: min(56vw, 460px);
+  border-radius: var(--radius-lg);
 }
 
 .watch-skeleton__panel {
-  min-height: min(55vw, 420px);
-  border-radius: 12px;
-}
-
-.watch-social-actions .btn {
-  border-radius: 999px;
+  min-height: min(56vw, 460px);
+  border-radius: var(--radius-lg);
 }
 
 .player {
   background: #111;
   max-height: min(72vh, 760px);
-}
-
-.watch-panel {
-  background: var(--surface-card);
-  border-color: var(--line-soft) !important;
-}
-
-.related-grid::-webkit-scrollbar {
-  height: 8px;
-}
-
-.related-grid::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 999px;
 }
 
 .skeleton {
@@ -356,6 +405,13 @@ watch(videoId, async () => {
 
   100% {
     background-position: -200% 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  .watch-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    align-items: start;
   }
 }
 
