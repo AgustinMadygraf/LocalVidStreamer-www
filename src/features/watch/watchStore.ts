@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import type { SubtitleStatus } from "@/features/watch/subtitle.domain";
 import type { WatchDetails } from "@/domain/video";
 import { getAppContainer } from "@/application/runtimeContainer";
+import { toErrorMessage } from "@/utils/errors";
 
 const PENDING_SUBTITLE_STATUS: SubtitleStatus = {
   color: "orange",
@@ -18,6 +19,17 @@ export const useWatchStore = defineStore("watch", () => {
   const relatedVideos = computed(() => details.value?.related ?? []);
 
   async function load(videoId: string): Promise<void> {
+    if (!videoId.trim()) {
+      loading.value = false;
+      details.value = null;
+      error.value = "Missing video id. Expected query parameter ?v=<video-id>.";
+      subtitleStatus.value = {
+        color: "orange",
+        message: "Subtitle verification skipped because video id is missing."
+      };
+      return;
+    }
+
     loading.value = true;
     error.value = null;
     subtitleStatus.value = PENDING_SUBTITLE_STATUS;
@@ -27,7 +39,7 @@ export const useWatchStore = defineStore("watch", () => {
       details.value = playback.details;
       subtitleStatus.value = playback.subtitleStatus;
     } catch (fetchError) {
-      error.value = toMessage(fetchError);
+      error.value = toErrorMessage(fetchError);
       details.value = null;
       subtitleStatus.value = {
         color: "red",
@@ -47,11 +59,3 @@ export const useWatchStore = defineStore("watch", () => {
     load
   };
 });
-
-function toMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
-}

@@ -1,4 +1,5 @@
 import type { SubtitleStatus } from "@/features/watch/subtitle.domain";
+import { isTestMode, toErrorMessage } from "@/utils/errors";
 
 export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> {
   if (!src) {
@@ -12,6 +13,12 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
     const response = await fetch(src);
 
     if (!response.ok) {
+      if (!isTestMode()) {
+        console.warn("[subtitles] Subtitle fetch failed.", {
+          src,
+          status: response.status
+        });
+      }
       return {
         color: "red",
         message: `Subtitle fetch failed with status ${response.status}.`
@@ -32,17 +39,15 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
       message: "Subtitles loaded and validated."
     };
   } catch (error) {
+    if (!isTestMode()) {
+      console.error("[subtitles] Subtitle validation failed.", {
+        src,
+        error: toErrorMessage(error)
+      });
+    }
     return {
       color: "red",
-      message: `Subtitle validation failed: ${toMessage(error)}`
+      message: `Subtitle validation failed: ${toErrorMessage(error)}`
     };
   }
-}
-
-function toMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
 }

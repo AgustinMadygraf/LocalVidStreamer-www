@@ -9,6 +9,16 @@ const heroVideo = computed(
   () => catalogStore.filteredVideos[0] ?? catalogStore.catalog?.videos[0]
 );
 
+function onSearchInput(event: Event): void {
+  const target = event.target;
+
+  if (!(target instanceof HTMLInputElement)) {
+    return;
+  }
+
+  catalogStore.setSearchTerm(target.value);
+}
+
 onMounted(async () => {
   await catalogStore.load();
 });
@@ -22,11 +32,11 @@ onMounted(async () => {
         <p class="eyebrow">Gioutube Originals</p>
         <h1>{{ heroVideo?.title ?? "Video Library" }}</h1>
         <p class="hero__description">
-          Tu catálogo privado con navegación rápida, filtros por categoría y reproducción directa.
+          Tu catalogo privado con navegacion rapida, filtros por categoria y reproduccion directa.
         </p>
         <div class="hero__actions">
           <RouterLink v-if="heroVideo" :to="heroVideo.watchUrl" class="hero-btn hero-btn--primary">
-            ▶ Reproducir
+            Reproducir
           </RouterLink>
           <button type="button" class="hero-btn hero-btn--ghost">
             + Mi lista
@@ -38,7 +48,7 @@ onMounted(async () => {
     <header class="page__header">
       <div class="page__title">
         <p class="eyebrow">Browse</p>
-        <h2>Explorar catálogo</h2>
+        <h2>Explorar catalogo</h2>
       </div>
       <label class="search">
         <span>Search</span>
@@ -46,11 +56,7 @@ onMounted(async () => {
           :value="catalogStore.searchTerm"
           type="search"
           placeholder="Search video title"
-          @input="
-            catalogStore.setSearchTerm(
-              ($event.target as HTMLInputElement).value
-            )
-          "
+          @input="onSearchInput"
         />
       </label>
     </header>

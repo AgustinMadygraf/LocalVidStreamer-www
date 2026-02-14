@@ -36,6 +36,10 @@ export default defineConfig({
         target: DEV_BACKEND_URL,
         changeOrigin: true
       },
+      "/video": {
+        target: DEV_BACKEND_URL,
+        changeOrigin: true
+      },
       "/thumbnail": {
         target: DEV_BACKEND_URL,
         changeOrigin: true

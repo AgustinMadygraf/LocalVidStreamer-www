@@ -69,4 +69,18 @@ describe("watchStore", () => {
     expect(store.details).toBeNull();
     expect(store.subtitleStatus.color).toBe("red");
   });
+
+  it("returns validation error when video id is missing", async () => {
+    const mockContainer = createMockContainer();
+    setAppContainer(mockContainer);
+    const store = useWatchStore();
+
+    await store.load("");
+
+    expect(mockContainer.getWatchPlayback).not.toHaveBeenCalled();
+    expect(store.loading).toBe(false);
+    expect(store.details).toBeNull();
+    expect(store.error).toBe("Missing video id. Expected query parameter ?v=<video-id>.");
+    expect(store.subtitleStatus.color).toBe("orange");
+  });
 });

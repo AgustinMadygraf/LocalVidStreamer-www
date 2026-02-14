@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as bootstrapService from "@/services/bootstrap";
-import { loadCatalog, loadWatchDetails } from "@/services/videoGateway";
+import {
+  __resetVideoGatewayStateForTests,
+  loadCatalog,
+  loadWatchDetails
+} from "@/services/videoGateway";
 
 describe("videoGateway legacy compatibility", () => {
   beforeEach(() => {
+    __resetVideoGatewayStateForTests();
     vi.spyOn(bootstrapService, "readBootstrapData").mockReturnValue(null);
     vi.stubGlobal("fetch", vi.fn());
   });
@@ -67,9 +72,37 @@ describe("videoGateway legacy compatibility", () => {
     expect(details.id).toBe("Movies/Matrix.mp4");
     expect(details.title).toBe("Matrix.mp4");
     expect(details.videoUrl).toBe("/stream?v=Movies%2FMatrix.mp4");
+    expect(details.subtitleUrl).toBe("/subtitles/Movies%2FMatrix.mp4");
     expect(details.extension).toBe("MP4");
     expect(details.related.length).toBeGreaterThan(0);
     expect(details.related.some((video) => video.id === "Movies/Matrix.mp4")).toBe(false);
+  });
+
+  it("skips modern watch endpoint after catalog 404 switches gateway to legacy mode", async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { detail: "Not found" }));
+    fetchMock.mockResolvedValueOnce(
+      createJsonResponse(200, {
+        "Movies/Matrix.mp4": "/static/matrix.jpg",
+        "Movies/Alien.mp4": "/static/alien.jpg"
+      })
+    );
+    fetchMock.mockResolvedValueOnce(
+      createJsonResponse(200, {
+        "Movies/Matrix.mp4": "/static/matrix.jpg",
+        "Movies/Alien.mp4": "/static/alien.jpg"
+      })
+    );
+
+    await loadCatalog();
+    await loadWatchDetails("Movies/Matrix.mp4");
+
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      "/api/catalog",
+      "/search",
+      "/search"
+    ]);
   });
 });
 

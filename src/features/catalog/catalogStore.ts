@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 import type { VideoCatalog } from "@/domain/video";
 import { getAppContainer } from "@/application/runtimeContainer";
+import { toErrorMessage } from "@/utils/errors";
 import {
   buildCategoryList,
   filterVideos,
@@ -45,7 +46,7 @@ export const useCatalogStore = defineStore("catalog", () => {
         nextCatalog.categories
       );
     } catch (fetchError) {
-      error.value = toMessage(fetchError);
+      error.value = toErrorMessage(fetchError);
     } finally {
       loading.value = false;
     }
@@ -73,11 +74,3 @@ export const useCatalogStore = defineStore("catalog", () => {
     setCategory
   };
 });
-
-function toMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
-}
