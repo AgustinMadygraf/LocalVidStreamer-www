@@ -59,7 +59,7 @@ export async function loadWatchDetails(videoId: string): Promise<WatchDetails> {
   const bootstrap = readBootstrapData();
 
   if (bootstrap?.watch && (!videoId || bootstrap.watch.id === videoId)) {
-    return bootstrap.watch;
+    return withDerivedSubtitleUrl(bootstrap.watch);
   }
 
   const encodedId = encodeURIComponent(videoId);
@@ -68,7 +68,9 @@ export async function loadWatchDetails(videoId: string): Promise<WatchDetails> {
 
   if (apiMode !== "legacy") {
     try {
-      const details = await fetchWithTimeout<WatchDetails>(url);
+      const details = withDerivedSubtitleUrl(
+        await fetchWithTimeout<WatchDetails>(url)
+      );
       apiMode = "modern";
       return details;
     } catch (error) {
@@ -209,6 +211,28 @@ function buildLegacySubtitleUrl(videoId: string): string {
 
 function normalizeVideoId(videoId: string): string {
   return videoId.replaceAll("\\", "/");
+}
+
+function withDerivedSubtitleUrl(details: WatchDetails): WatchDetails {
+  const normalizedId = normalizeVideoId(details.id);
+  const subtitleUrl = details.subtitleUrl?.trim();
+
+  if (subtitleUrl || !isMkvVideo(normalizedId)) {
+    return {
+      ...details,
+      id: normalizedId
+    };
+  }
+
+  return {
+    ...details,
+    id: normalizedId,
+    subtitleUrl: buildLegacySubtitleUrl(normalizedId)
+  };
+}
+
+function isMkvVideo(videoId: string): boolean {
+  return videoId.toLowerCase().endsWith(".mkv");
 }
 
 function handleApiFailure(url: string, error: unknown): void {

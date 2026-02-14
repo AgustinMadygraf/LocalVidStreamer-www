@@ -1,58 +1,85 @@
 <script setup lang="ts">
 import type { VideoSummary } from "@/domain/video";
 
-defineProps<{
-  video: VideoSummary;
+const props = withDefaults(
+  defineProps<{
+    video: VideoSummary;
+    inMyList?: boolean;
+    showMyListAction?: boolean;
+  }>(),
+  {
+    inMyList: false,
+    showMyListAction: false
+  }
+);
+
+const emit = defineEmits<{
+  (event: "toggle-my-list", video: VideoSummary): void;
 }>();
+
+function onToggleMyList(event: MouseEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  emit("toggle-my-list", props.video);
+}
 </script>
 
 <template>
-  <article class="video-card">
-    <RouterLink class="video-card__link" :to="video.watchUrl">
-      <img class="video-card__thumb" :src="video.thumbnailUrl" :alt="video.title" />
-      <div class="video-card__shadow"></div>
-      <div class="video-card__body">
-        <p class="chip">{{ video.category }}</p>
-        <h3 class="video-card__title">{{ video.title }}</h3>
-        <p class="video-card__cta">Reproducir</p>
+  <article class="card text-bg-dark border-secondary-subtle video-card">
+    <RouterLink class="video-card__link text-decoration-none text-reset" :to="props.video.watchUrl">
+      <img
+        class="card-img-top video-card__thumb"
+        :src="props.video.thumbnailUrl"
+        :alt="props.video.title"
+      />
+      <div class="card-img-overlay video-card__overlay d-flex flex-column justify-content-end">
+        <p class="badge rounded-pill text-bg-danger align-self-start mb-2">
+          {{ props.video.category }}
+        </p>
+        <h3 class="h6 fw-semibold mb-1">{{ props.video.title }}</h3>
+        <p class="small text-secondary mb-0">Reproducir</p>
       </div>
     </RouterLink>
+
+    <div v-if="props.showMyListAction" class="card-footer bg-transparent border-top-0 pt-0">
+      <button
+        type="button"
+        class="btn btn-sm w-100"
+        :class="props.inMyList ? 'btn-outline-danger' : 'btn-outline-light'"
+        @click="onToggleMyList"
+      >
+        {{ props.inMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}
+      </button>
+    </div>
   </article>
 </template>
 
 <style scoped>
 .video-card {
-  border-radius: 8px;
+  border-radius: 0.7rem;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: var(--surface-900);
-  min-width: 220px;
+  min-width: 240px;
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
 .video-card:hover {
   transform: translateY(-6px) scale(1.03);
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 18px 35px rgba(0, 0, 0, 0.55);
   z-index: 3;
 }
 
 .video-card__link {
-  color: inherit;
-  text-decoration: none;
   display: block;
   position: relative;
 }
 
 .video-card__thumb {
   width: 100%;
-  aspect-ratio: 16 / 9.5;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 
-.video-card__shadow {
-  position: absolute;
-  inset: 0;
+.video-card__overlay {
   background: linear-gradient(
     to top,
     rgba(0, 0, 0, 0.95) 0%,
@@ -61,51 +88,9 @@ defineProps<{
   );
 }
 
-.video-card__body {
-  padding: 0.75rem;
-  display: grid;
-  gap: 0.5rem;
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.chip {
-  margin: 0;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-primary);
-  background: rgba(229, 9, 20, 0.75);
-  width: max-content;
-  padding: 0.22rem 0.45rem;
-  border-radius: 999px;
-}
-
-.video-card__title {
-  margin: 0;
-  font-size: 0.92rem;
-  font-family: "Manrope", sans-serif;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.video-card__cta {
-  margin: 0;
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-
 @media (max-width: 700px) {
   .video-card {
-    min-width: 175px;
-  }
-
-  .video-card__title {
-    font-size: 0.83rem;
+    min-width: 210px;
   }
 }
 </style>

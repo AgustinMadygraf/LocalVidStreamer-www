@@ -11,6 +11,7 @@
     "test:watch": "vitest --config vitest.config.ts"
   },
   "dependencies": {
+    "bootstrap": "^5.3.8",
     "pinia": "^2.2.7",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"

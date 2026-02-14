@@ -7,7 +7,7 @@ import { toErrorMessage } from "@/utils/errors";
 
 const PENDING_SUBTITLE_STATUS: SubtitleStatus = {
   color: "orange",
-  message: "Checking subtitle status..."
+  message: "Verificando estado de subtitulos..."
 };
 
 export const useWatchStore = defineStore("watch", () => {
@@ -22,10 +22,10 @@ export const useWatchStore = defineStore("watch", () => {
     if (!videoId.trim()) {
       loading.value = false;
       details.value = null;
-      error.value = "Missing video id. Expected query parameter ?v=<video-id>.";
+      error.value = "Falta el id del video. Se esperaba el parametro ?v=<video-id>.";
       subtitleStatus.value = {
         color: "orange",
-        message: "Subtitle verification skipped because video id is missing."
+        message: "Se omitio la verificacion de subtitulos porque falta el id del video."
       };
       return;
     }
@@ -43,7 +43,7 @@ export const useWatchStore = defineStore("watch", () => {
       details.value = null;
       subtitleStatus.value = {
         color: "red",
-        message: "Subtitle verification skipped because watch payload failed."
+        message: "Se omitio la verificacion de subtitulos porque fallo la carga del video."
       };
     } finally {
       loading.value = false;

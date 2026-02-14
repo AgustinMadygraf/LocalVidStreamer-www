@@ -31,7 +31,7 @@ function createMockContainer(
     getWatchDetails: vi.fn().mockResolvedValue(fallback),
     getWatchPlayback: vi.fn().mockResolvedValue({
       details: fallback,
-      subtitleStatus: { color: "green", message: "Subtitles loaded." }
+      subtitleStatus: { color: "green", message: "Subtitulos cargados." }
     }),
     ...overrides
   } as AppContainer;
@@ -80,7 +80,7 @@ describe("watchStore", () => {
     expect(mockContainer.getWatchPlayback).not.toHaveBeenCalled();
     expect(store.loading).toBe(false);
     expect(store.details).toBeNull();
-    expect(store.error).toBe("Missing video id. Expected query parameter ?v=<video-id>.");
+    expect(store.error).toBe("Falta el id del video. Se esperaba el parametro ?v=<video-id>.");
     expect(store.subtitleStatus.color).toBe("orange");
   });
 });

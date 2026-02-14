@@ -5,12 +5,21 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
   if (!src) {
     return {
       color: "orange",
-      message: "No subtitle file configured."
+      message: "Subtitulos no disponibles.",
+      code: "missing"
     };
   }
 
   try {
     const response = await fetch(src);
+
+    if (response.status === 404) {
+      return {
+        color: "orange",
+        message: "Subtitulos no disponibles.",
+        code: "missing"
+      };
+    }
 
     if (!response.ok) {
       if (!isTestMode()) {
@@ -21,7 +30,8 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
       }
       return {
         color: "red",
-        message: `Subtitle fetch failed with status ${response.status}.`
+        message: `No se pudieron cargar los subtitulos (estado ${response.status}).`,
+        code: "error"
       };
     }
 
@@ -30,13 +40,15 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
     if (data.trim().length === 0) {
       return {
         color: "orange",
-        message: "Subtitle file is empty."
+        message: "El archivo de subtitulos esta vacio.",
+        code: "empty"
       };
     }
 
     return {
       color: "green",
-      message: "Subtitles loaded and validated."
+      message: "Subtitulos cargados y validados.",
+      code: "available"
     };
   } catch (error) {
     if (!isTestMode()) {
@@ -47,7 +59,8 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
     }
     return {
       color: "red",
-      message: `Subtitle validation failed: ${toErrorMessage(error)}`
+      message: `Fallo la validacion de subtitulos: ${toErrorMessage(error)}`,
+      code: "error"
     };
   }
 }

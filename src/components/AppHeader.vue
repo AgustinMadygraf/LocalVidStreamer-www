@@ -1,70 +1,56 @@
 <template>
-  <header class="app-header">
-    <div class="container app-header__inner">
-      <RouterLink class="brand" to="/">Gioutube</RouterLink>
-      <nav class="app-nav" aria-label="Main">
-        <RouterLink class="app-nav__link" to="/">Inicio</RouterLink>
-      </nav>
-    </div>
+  <header class="sticky-top border-bottom border-secondary-subtle app-header">
+    <nav class="navbar navbar-expand-md navbar-dark py-2">
+      <div class="container-xl">
+        <RouterLink class="navbar-brand brand-netflix" to="/">
+          Gioutube
+        </RouterLink>
+
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#mainNavbar"
+          aria-controls="mainNavbar"
+          aria-expanded="false"
+          aria-label="Alternar navegacion"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div id="mainNavbar" class="collapse navbar-collapse">
+          <ul class="navbar-nav me-auto mb-2 mb-md-0">
+            <li class="nav-item">
+              <RouterLink class="nav-link" to="/">Inicio</RouterLink>
+            </li>
+          </ul>
+          <span class="badge rounded-pill text-bg-danger">Streaming local</span>
+        </div>
+      </div>
+    </nav>
   </header>
 </template>
 
 <style scoped>
 .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  backdrop-filter: blur(14px);
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.88),
-    rgba(0, 0, 0, 0.48)
+    rgba(0, 0, 0, 0.92),
+    rgba(0, 0, 0, 0.62)
   );
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
 }
 
-.app-header__inner {
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.brand {
-  color: var(--brand-bright);
-  text-decoration: none;
+.brand-netflix {
   font-family: "Bebas Neue", sans-serif;
+  color: var(--brand-bright);
   font-size: 2rem;
   letter-spacing: 0.06em;
   line-height: 1;
 }
 
-.app-nav {
-  display: flex;
-  gap: 1rem;
-}
-
-.app-nav__link {
-  color: var(--text-secondary);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.92rem;
-  letter-spacing: 0.03em;
-  position: relative;
-  padding: 0.25rem 0;
-}
-
-.app-nav__link.router-link-active {
+.nav-link.router-link-active {
   color: var(--text-primary);
-}
-
-.app-nav__link.router-link-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -0.2rem;
-  height: 2px;
-  background: var(--brand);
+  font-weight: 700;
 }
 </style>

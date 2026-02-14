@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
+import type { VideoSummary } from "@/domain/video";
 import StatusBox from "@/components/StatusBox.vue";
 import VideoCard from "@/components/VideoCard.vue";
 import { useCatalogStore } from "@/features/catalog/catalogStore";
+import { usePersonalizationStore } from "@/features/personalization/personalizationStore";
 
 const catalogStore = useCatalogStore();
+const personalizationStore = usePersonalizationStore();
+
 const heroVideo = computed(
   () => catalogStore.filteredVideos[0] ?? catalogStore.catalog?.videos[0]
 );
+
+const heroInMyList = computed(() => {
+  if (!heroVideo.value) {
+    return false;
+  }
+
+  return personalizationStore.isInMyList(heroVideo.value.id);
+});
 
 function onSearchInput(event: Event): void {
   const target = event.target;
@@ -19,65 +31,138 @@ function onSearchInput(event: Event): void {
   catalogStore.setSearchTerm(target.value);
 }
 
+function toggleHeroMyList(): void {
+  if (!heroVideo.value) {
+    return;
+  }
+
+  personalizationStore.toggleMyList(heroVideo.value);
+}
+
+function toggleMyList(video: VideoSummary): void {
+  personalizationStore.toggleMyList(video);
+}
+
+function formatResumeLabel(seconds: number): string {
+  const whole = Math.floor(seconds);
+  const minutes = Math.floor(whole / 60);
+  const remainingSeconds = whole % 60;
+  return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
 onMounted(async () => {
+  personalizationStore.hydrate();
   await catalogStore.load();
 });
 </script>
 
 <template>
-  <section class="container page">
-    <header class="hero">
-      <div class="hero__overlay"></div>
-      <div class="hero__content">
-        <p class="eyebrow">Gioutube Originals</p>
-        <h1>{{ heroVideo?.title ?? "Video Library" }}</h1>
-        <p class="hero__description">
-          Tu catalogo privado con navegacion rapida, filtros por categoria y reproduccion directa.
+  <section class="container-xl py-3 d-grid gap-4 catalog-page">
+    <header class="card text-bg-dark border-0 hero-card overflow-hidden">
+      <img
+        class="hero-image"
+        :src="heroVideo?.thumbnailUrl ?? '/static/_default_thumbnail.jpg'"
+        :alt="heroVideo?.title ?? 'Portada principal'"
+      />
+      <div class="card-img-overlay hero-overlay d-flex flex-column justify-content-end">
+        <p class="text-uppercase small text-light-emphasis mb-1">Originales Gioutube</p>
+        <h1 class="display-5 fw-semibold mb-2">{{ heroVideo?.title ?? "Biblioteca local" }}</h1>
+        <p class="lead mb-3 hero-description">
+          Streaming privado con categorias, progreso de reproduccion y lista personal.
         </p>
-        <div class="hero__actions">
-          <RouterLink v-if="heroVideo" :to="heroVideo.watchUrl" class="hero-btn hero-btn--primary">
+        <div class="d-flex flex-wrap gap-2">
+          <RouterLink v-if="heroVideo" :to="heroVideo.watchUrl" class="btn btn-danger btn-lg">
             Reproducir
           </RouterLink>
-          <button type="button" class="hero-btn hero-btn--ghost">
-            + Mi lista
+          <button
+            type="button"
+            class="btn btn-lg"
+            :class="heroInMyList ? 'btn-outline-danger' : 'btn-outline-light'"
+            @click="toggleHeroMyList"
+          >
+            {{ heroInMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}
           </button>
         </div>
       </div>
     </header>
 
-    <header class="page__header">
-      <div class="page__title">
-        <p class="eyebrow">Browse</p>
-        <h2>Explorar catalogo</h2>
+    <section v-if="personalizationStore.continueWatchingItems.length > 0" class="d-grid gap-3">
+      <div class="d-flex justify-content-between align-items-end">
+        <h2 class="h3 mb-0">Continuar viendo</h2>
       </div>
-      <label class="search">
-        <span>Search</span>
-        <input
-          :value="catalogStore.searchTerm"
-          type="search"
-          placeholder="Search video title"
-          @input="onSearchInput"
-        />
-      </label>
-    </header>
+      <div class="row g-3">
+        <div
+          v-for="item in personalizationStore.continueWatchingItems"
+          :key="`resume-${item.id}`"
+          class="col-12 col-md-6 col-xl-4"
+        >
+          <RouterLink :to="item.watchUrl" class="card text-bg-dark border-secondary-subtle h-100 text-decoration-none">
+            <img class="card-img-top continue-thumb" :src="item.thumbnailUrl" :alt="item.title" />
+            <div class="card-body">
+              <h3 class="h5 mb-1">{{ item.title }}</h3>
+              <p class="small text-secondary mb-2">
+                Retomar desde {{ formatResumeLabel(item.positionSeconds) }}
+              </p>
+              <div class="progress" role="progressbar" aria-label="Progreso de reproduccion">
+                <div class="progress-bar bg-danger" :style="{ width: `${item.progressPercent}%` }"></div>
+              </div>
+            </div>
+          </RouterLink>
+        </div>
+      </div>
+    </section>
 
-    <div class="filters" role="toolbar" aria-label="Category filters">
-      <button
-        v-for="category in catalogStore.categories"
-        :key="category"
-        type="button"
-        class="chip"
-        :class="{ 'chip--active': category === catalogStore.activeCategory }"
-        @click="catalogStore.setCategory(category)"
-      >
-        {{ category }}
-      </button>
-    </div>
+    <section v-if="personalizationStore.myListVideos.length > 0" class="d-grid gap-3">
+      <h2 class="h3 mb-0">Mi lista</h2>
+      <div class="video-scroll d-flex gap-3 overflow-auto pb-2">
+        <VideoCard
+          v-for="video in personalizationStore.myListVideos"
+          :key="`my-list-${video.id}`"
+          :video="video"
+          :in-my-list="personalizationStore.isInMyList(video.id)"
+          :show-my-list-action="true"
+          @toggle-my-list="toggleMyList"
+        />
+      </div>
+    </section>
+
+    <section class="card bg-dark border-secondary-subtle p-3 d-grid gap-3">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-7">
+          <p class="text-uppercase small text-light-emphasis mb-1">Explorar</p>
+          <h2 class="h3 mb-0">Catalogo</h2>
+        </div>
+        <div class="col-lg-5">
+          <label for="catalog-search" class="form-label">Buscar</label>
+          <input
+            id="catalog-search"
+            :value="catalogStore.searchTerm"
+            type="search"
+            class="form-control"
+            placeholder="Buscar por titulo"
+            @input="onSearchInput"
+          />
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2" role="toolbar" aria-label="Filtros por categoria">
+        <button
+          v-for="category in catalogStore.categories"
+          :key="category"
+          type="button"
+          class="btn btn-sm text-capitalize"
+          :class="category === catalogStore.activeCategory ? 'btn-danger' : 'btn-outline-light'"
+          @click="catalogStore.setCategory(category)"
+        >
+          {{ category }}
+        </button>
+      </div>
+    </section>
 
     <StatusBox
       v-if="catalogStore.loading"
       kind="loading"
-      message="Loading catalog..."
+      message="Cargando catalogo..."
     />
     <StatusBox
       v-else-if="catalogStore.error"
@@ -87,18 +172,25 @@ onMounted(async () => {
     <StatusBox
       v-else-if="catalogStore.filteredVideos.length === 0"
       kind="empty"
-      message="No videos found for current filters."
+      message="No hay videos para los filtros actuales."
     />
 
-    <div v-else class="catalog-grid">
+    <div v-else class="d-grid gap-4">
       <section
         v-for="group in catalogStore.groupedVideos"
         :key="group.category"
-        class="category-group"
+        class="d-grid gap-2"
       >
-        <h3>{{ group.category }}</h3>
-        <div class="video-grid">
-          <VideoCard v-for="video in group.videos" :key="video.id" :video="video" />
+        <h3 class="h4 mb-0">{{ group.category }}</h3>
+        <div class="video-scroll d-flex gap-3 overflow-auto pb-2">
+          <VideoCard
+            v-for="video in group.videos"
+            :key="video.id"
+            :video="video"
+            :in-my-list="personalizationStore.isInMyList(video.id)"
+            :show-my-list-action="true"
+            @toggle-my-list="toggleMyList"
+          />
         </div>
       </section>
     </div>
@@ -106,206 +198,54 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.page {
-  padding-top: 1rem;
-  padding-bottom: 2.5rem;
-  display: grid;
-  gap: 1.5rem;
+.catalog-page {
+  padding-bottom: 2.75rem;
 }
 
-.hero {
-  border-radius: 14px;
-  min-height: min(46vw, 460px);
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background-image: linear-gradient(120deg, rgba(20, 20, 20, 0.9), rgba(20, 20, 20, 0.25)),
-    url("/static/_default_thumbnail.jpg");
-  background-size: cover;
-  background-position: center;
+.hero-card {
+  min-height: min(60vw, 480px);
 }
 
-.hero__overlay {
-  position: absolute;
-  inset: 0;
+.hero-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-overlay {
   background: linear-gradient(
     to right,
-    rgba(0, 0, 0, 0.86) 0%,
-    rgba(0, 0, 0, 0.38) 50%,
-    rgba(0, 0, 0, 0.18) 100%
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.45) 55%,
+    rgba(0, 0, 0, 0.2) 100%
   );
 }
 
-.hero__content {
-  position: relative;
-  z-index: 1;
-  max-width: min(560px, 90%);
-  padding: clamp(1.2rem, 3vw, 2.2rem);
-  display: grid;
-  gap: 0.8rem;
+.hero-description {
+  max-width: 52ch;
 }
 
-.hero__description {
-  margin: 0;
-  color: var(--text-secondary);
-  max-width: 55ch;
+.continue-thumb {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
 
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+.progress {
+  height: 0.42rem;
 }
 
-.hero-btn {
-  border: 1px solid transparent;
-  text-decoration: none;
-  color: inherit;
-  font-weight: 700;
-  border-radius: 6px;
-  padding: 0.55rem 1.05rem;
-  cursor: pointer;
-}
-
-.hero-btn--primary {
-  background: var(--text-primary);
-  color: #111;
-}
-
-.hero-btn--ghost {
-  background: rgba(109, 109, 110, 0.6);
-  color: var(--text-primary);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-.page__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 0.8rem;
-}
-
-.page__title {
-  display: grid;
-  gap: 0.1rem;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(1.9rem, 6vw, 3.6rem);
-  line-height: 1;
-}
-
-h2 {
-  margin: 0.1rem 0 0;
-  font-size: clamp(1.35rem, 2.2vw, 2rem);
-  font-family: "Manrope", sans-serif;
-  letter-spacing: 0.01em;
-  font-weight: 800;
-}
-
-.eyebrow {
-  margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  font-size: 0.68rem;
-  color: var(--text-muted);
-}
-
-.search {
-  display: grid;
-  gap: 0.35rem;
-  min-width: min(340px, 100%);
-}
-
-.search > span {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.search > input {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(22, 22, 22, 0.85);
-  color: var(--text-primary);
-  border-radius: 10px;
-  height: 42px;
-  padding: 0 0.75rem;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.chip {
-  cursor: pointer;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-  padding: 0.34rem 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.chip--active {
-  border-color: rgba(229, 9, 20, 0.85);
-  background: rgba(229, 9, 20, 0.27);
-  color: var(--text-primary);
-}
-
-.catalog-grid {
-  display: grid;
-  gap: 1.3rem;
-}
-
-.category-group {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.category-group > h3 {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1;
-}
-
-.video-grid {
-  display: flex;
-  gap: 0.9rem;
-  overflow-x: auto;
-  padding-bottom: 0.4rem;
-  scroll-snap-type: x mandatory;
-}
-
-.video-grid > * {
-  scroll-snap-align: start;
-}
-
-.video-grid::-webkit-scrollbar {
+.video-scroll::-webkit-scrollbar {
   height: 8px;
 }
 
-.video-grid::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.24);
+.video-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
   border-radius: 999px;
 }
 
-@media (max-width: 780px) {
-  .hero {
-    min-height: 300px;
-  }
-
-  h1 {
-    font-size: clamp(1.7rem, 8vw, 2.7rem);
-  }
-
-  .hero__description {
-    font-size: 0.92rem;
+@media (max-width: 991px) {
+  .hero-card {
+    min-height: 320px;
   }
 }
 </style>
