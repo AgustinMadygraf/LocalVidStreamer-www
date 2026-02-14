@@ -5,18 +5,24 @@ import StatusBox from "@/components/StatusBox.vue";
 import SubtitleStatus from "@/components/SubtitleStatus.vue";
 import VideoCard from "@/components/VideoCard.vue";
 import { useWatchStore } from "@/features/watch/watchStore";
+import {
+  DEFAULT_CHANNEL_ID,
+  useWatchEngagementStore
+} from "@/features/watch/watchEngagementStore";
 import { formatDuration } from "@/utils/time";
 import { usePersonalizationStore } from "@/features/personalization/personalizationStore";
 import { createSummaryFromWatchDetails } from "@/features/personalization/videoSummary";
 import type { VideoSummary } from "@/domain/video";
 
 const watchStore = useWatchStore();
+const engagementStore = useWatchEngagementStore();
 const personalizationStore = usePersonalizationStore();
 const route = useRoute();
 const player = ref<HTMLVideoElement | null>(null);
 const durationLabel = ref("Cargando...");
 const resolutionLabel = ref("Cargando...");
 const lastPersistedSecond = ref(0);
+const shareFeedback = ref<string | null>(null);
 
 const videoId = computed(() => {
   const raw = route.query.v;
@@ -45,6 +51,20 @@ const showSubtitleTrack = computed(() => {
   }
 
   return watchStore.subtitleStatus.code !== "missing";
+});
+
+const isLiked = computed(() => {
+  const currentVideoId = watchStore.details?.id ?? "";
+  return engagementStore.isVideoLiked(currentVideoId);
+});
+
+const shareCount = computed(() => {
+  const currentVideoId = watchStore.details?.id ?? "";
+  return engagementStore.getShareCount(currentVideoId);
+});
+
+const isSubscribed = computed(() => {
+  return engagementStore.isChannelSubscribed(DEFAULT_CHANNEL_ID);
 });
 
 async function loadPage(): Promise<void> {
@@ -90,6 +110,43 @@ function toggleRelatedMyList(video: VideoSummary): void {
   personalizationStore.toggleMyList(video);
 }
 
+function toggleLike(): void {
+  const currentVideoId = watchStore.details?.id;
+
+  if (!currentVideoId) {
+    return;
+  }
+
+  engagementStore.toggleVideoLike(currentVideoId);
+}
+
+function toggleSubscribe(): void {
+  engagementStore.toggleChannelSubscription(DEFAULT_CHANNEL_ID);
+}
+
+async function shareCurrentVideo(): Promise<void> {
+  const currentVideoId = watchStore.details?.id;
+
+  if (!currentVideoId) {
+    return;
+  }
+
+  const nextShareCount = engagementStore.recordShare(currentVideoId);
+  const shareUrl = `${window.location.origin}/watch?v=${encodeURIComponent(currentVideoId)}`;
+
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      shareFeedback.value = `Enlace copiado. Compartido ${nextShareCount} veces.`;
+      return;
+    } catch {
+      // Fallback to inline URL message when clipboard API fails.
+    }
+  }
+
+  shareFeedback.value = `Enlace listo: ${shareUrl} (compartido ${nextShareCount} veces).`;
+}
+
 function onTimeUpdate(): void {
   persistProgress(false);
 }
@@ -130,6 +187,7 @@ function persistProgress(force: boolean): void {
 }
 
 onMounted(async () => {
+  engagementStore.hydrate();
   personalizationStore.hydrate();
   await loadPage();
 });
@@ -138,6 +196,7 @@ watch(videoId, async () => {
   durationLabel.value = "Cargando...";
   resolutionLabel.value = "Cargando...";
   lastPersistedSecond.value = 0;
+  shareFeedback.value = null;
   await loadPage();
 });
 </script>
@@ -156,6 +215,35 @@ watch(videoId, async () => {
         <p class="text-uppercase small text-light-emphasis mb-0">Reproduciendo ahora</p>
         <h1 class="display-6 fw-semibold mb-0">{{ watchStore.details.title }}</h1>
       </header>
+
+      <section class="d-flex flex-wrap align-items-center gap-2 watch-social-actions">
+        <button
+          type="button"
+          class="btn btn-sm"
+          :class="isLiked ? 'btn-danger' : 'btn-outline-secondary'"
+          @click="toggleLike"
+        >
+          {{ isLiked ? "Te gusta" : "Me gusta" }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          @click="shareCurrentVideo"
+        >
+          Compartir ({{ shareCount }})
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          :class="isSubscribed ? 'btn-dark' : 'btn-outline-dark'"
+          @click="toggleSubscribe"
+        >
+          {{ isSubscribed ? "Suscrito" : "Suscribirse" }}
+        </button>
+        <span v-if="shareFeedback" class="small text-secondary-emphasis">
+          {{ shareFeedback }}
+        </span>
+      </section>
 
       <div class="row g-3">
         <article class="col-12 col-lg-8 d-grid gap-2">
@@ -242,6 +330,10 @@ watch(videoId, async () => {
 <style scoped>
 .watch-page {
   padding-bottom: 2.75rem;
+}
+
+.watch-social-actions .btn {
+  border-radius: 999px;
 }
 
 .player {

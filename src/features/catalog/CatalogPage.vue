@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import type { VideoSummary } from "@/domain/video";
 import StatusBox from "@/components/StatusBox.vue";
 import VideoCard from "@/components/VideoCard.vue";
@@ -8,6 +9,8 @@ import { usePersonalizationStore } from "@/features/personalization/personalizat
 
 const catalogStore = useCatalogStore();
 const personalizationStore = usePersonalizationStore();
+const route = useRoute();
+const router = useRouter();
 
 const heroVideo = computed(
   () => catalogStore.filteredVideos[0] ?? catalogStore.catalog?.videos[0]
@@ -28,7 +31,13 @@ function onSearchInput(event: Event): void {
     return;
   }
 
-  catalogStore.setSearchTerm(target.value);
+  const normalized = target.value;
+  catalogStore.setSearchTerm(normalized);
+
+  void router.replace({
+    path: "/",
+    query: normalized.trim().length > 0 ? { q: normalized } : {}
+  });
 }
 
 function toggleHeroMyList(): void {
@@ -50,10 +59,23 @@ function formatResumeLabel(seconds: number): string {
   return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
+function applySearchFromQuery(): void {
+  const rawQuery = route.query.q;
+  catalogStore.setSearchTerm(typeof rawQuery === "string" ? rawQuery : "");
+}
+
 onMounted(async () => {
   personalizationStore.hydrate();
+  applySearchFromQuery();
   await catalogStore.load();
 });
+
+watch(
+  () => route.query.q,
+  () => {
+    applySearchFromQuery();
+  }
+);
 </script>
 
 <template>

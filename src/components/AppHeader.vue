@@ -1,33 +1,52 @@
+<script setup lang="ts">
+import { ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+const route = useRoute();
+const router = useRouter();
+const searchQuery = ref("");
+
+watch(
+  () => route.query.q,
+  (rawQuery) => {
+    searchQuery.value = typeof rawQuery === "string" ? rawQuery : "";
+  },
+  { immediate: true }
+);
+
+function submitGlobalSearch(): void {
+  const normalized = searchQuery.value.trim();
+
+  void router.push({
+    path: "/",
+    query: normalized ? { q: normalized } : {}
+  });
+}
+</script>
+
 <template>
   <header class="sticky-top border-bottom border-secondary-subtle app-header">
-    <nav class="navbar navbar-expand-md navbar-dark py-2">
-      <div class="container-xl">
-        <RouterLink class="navbar-brand brand-netflix" to="/">
-          Gioutube
-        </RouterLink>
+    <div class="container-xl py-2 app-header__row">
+      <RouterLink class="brand-netflix text-decoration-none" to="/">
+        Gioutube
+      </RouterLink>
 
-        <button
-          class="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#mainNavbar"
-          aria-controls="mainNavbar"
-          aria-expanded="false"
-          aria-label="Alternar navegacion"
-        >
-          <span class="navbar-toggler-icon"></span>
-        </button>
+      <form class="app-search" role="search" @submit.prevent="submitGlobalSearch">
+        <label for="global-search" class="visually-hidden">Buscar videos</label>
+        <input
+          id="global-search"
+          v-model="searchQuery"
+          type="search"
+          class="form-control"
+          placeholder="Buscar"
+        />
+        <button type="submit" class="btn btn-light app-search__button">Buscar</button>
+      </form>
 
-        <div id="mainNavbar" class="collapse navbar-collapse">
-          <ul class="navbar-nav me-auto mb-2 mb-md-0">
-            <li class="nav-item">
-              <RouterLink class="nav-link" to="/">Inicio</RouterLink>
-            </li>
-          </ul>
-          <span class="badge rounded-pill text-bg-danger">Streaming local</span>
-        </div>
+      <div class="app-header__actions">
+        <RouterLink class="btn btn-sm btn-outline-light" to="/">Inicio</RouterLink>
       </div>
-    </nav>
+    </div>
   </header>
 </template>
 
@@ -47,10 +66,42 @@
   font-size: 2rem;
   letter-spacing: 0.06em;
   line-height: 1;
+  flex: 0 0 auto;
 }
 
-.nav-link.router-link-active {
-  color: var(--text-primary);
-  font-weight: 700;
+.app-header__row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.app-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  max-width: 700px;
+}
+
+.app-search__button {
+  white-space: nowrap;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 768px) {
+  .app-header__row {
+    flex-wrap: wrap;
+  }
+
+  .app-search {
+    order: 3;
+    flex: 1 0 100%;
+  }
 }
 </style>

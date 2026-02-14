@@ -1,7 +1,7 @@
 # TODO - Auditoria tecnica y GAP UI/UX (YouTube-like)
 
 Fecha de auditoria: 2026-02-14
-Iteracion actual: 2
+Iteracion actual: 3
 
 ## 1) Estado por tarea
 
@@ -29,27 +29,28 @@ Iteracion actual: 2
   - Estado: actualizado en `index.html`.
 - [Hecha][Alta][T-008] Definir direccion visual objetivo.
   - Decidido por producto: replica cercana a YouTube + tema claro por defecto.
-- [En progreso][Media][T-009] Definir arquitectura de navegacion (sidebar persistente, top search global, filtros por chips).
-  - Resuelto parcialmente.
-  - Bloqueante pendiente: alcance exacto de sidebar y estructura final de home.
+- [Bloqueada][Media][T-009] Definir arquitectura de navegacion (sidebar persistente, top search global, filtros por chips).
+  - Resuelto parcialmente: se implemento busqueda global en header + sincronizacion via query `q`.
+  - Falta exactamente definir:
+    1. modelo de home (`feed unico` vs `rieles por categoria`).
+    2. alcance de sidebar (`completa` vs `minima`).
 - [Hecha][Alta][T-010] Definir layout de watch page tipo YouTube.
   - Decidido por producto: player principal + recomendados a la derecha (desktop) y debajo (mobile).
-- [Pendiente][Alta][T-011] Implementar acciones sociales mock (`Like`, `Share`, `Subscribe`) en watch page.
-  - Dependencias: T-010.
+- [Hecha][Alta][T-011] Implementar acciones sociales mock (`Like`, `Share`, `Subscribe`) en watch page.
+  - Estado: implementado con store dedicado + persistencia local + tests.
 - [Pendiente][Media][T-012] Implementar skeletons y microinteracciones de foco/hover coherentes con look YouTube.
-  - Dependencias: T-009.
+  - Dependencias: T-009 (bloqueada).
 - [Pendiente][Media][T-013] Auditoria de accesibilidad (teclado, foco visible, contraste, labels ARIA).
   - Dependencias: T-009, T-011, T-012.
 
 ## 2) Orden de ejecucion sugerido
-1. T-009
-2. T-011
-3. T-012
-4. T-013
-5. T-002
-6. T-003
-7. T-005
-8. T-006
+1. T-002
+2. T-003
+3. T-005
+4. T-006
+5. T-009 (desbloquear decisiones de producto)
+6. T-012
+7. T-013
 
 ## 3) Cambios aplicados en iteraciones previas
 1. Se elimino el acoplamiento de capas para `SubtitleStatus`.
@@ -63,4 +64,4 @@ Iteracion actual: 2
 ## 5) Provisional (hasta resolver preguntas abiertas)
 - Supuesto provisional A: home en feed unico vertical.
 - Supuesto provisional B: sidebar completa pero con secciones mock.
-- Cambios seguros aplicables mientras tanto: acciones sociales mock en `/watch` y documentacion de direccion UI.
+- Cambios seguros aplicados: busqueda global en header, sincronizacion de query `q` con catalogo, acciones sociales mock en `/watch`.
