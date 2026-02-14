@@ -18,6 +18,7 @@ import { isTestMode } from "@/utils/errors";
 
 const CATALOG_API_URL = "/api/catalog";
 const WATCH_API_URL = "/api/watch";
+const WATCH_API_TIMEOUT_MS = 15000;
 
 type ApiMode = "unknown" | "modern" | "legacy";
 
@@ -64,7 +65,7 @@ export async function loadWatchDetails(videoId: string): Promise<WatchDetails> {
   const bootstrap = readBootstrapData();
 
   if (bootstrap?.watch && (!videoId || bootstrap.watch.id === videoId)) {
-    return withDerivedSubtitleUrl(bootstrap.watch);
+    return withDerivedSubtitleUrl(bootstrap.watch, videoId);
   }
 
   const encodedId = encodeURIComponent(videoId);
@@ -74,7 +75,10 @@ export async function loadWatchDetails(videoId: string): Promise<WatchDetails> {
   if (apiMode !== "legacy") {
     try {
       const details = withDerivedSubtitleUrl(
-        await fetchJsonWithTimeout<WatchDetails>(url)
+        await fetchJsonWithTimeout<WatchDetails>(url, {
+          timeoutMs: WATCH_API_TIMEOUT_MS
+        }),
+        videoId
       );
       apiMode = "modern";
       return details;

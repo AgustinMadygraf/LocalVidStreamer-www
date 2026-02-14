@@ -1,10 +1,18 @@
 import { toErrorMessage } from "@/utils/errors";
 
-const API_TIMEOUT_MS = 5000;
+const DEFAULT_API_TIMEOUT_MS = 5000;
 
-export async function fetchJsonWithTimeout<T>(url: string): Promise<T> {
+interface FetchJsonOptions {
+  timeoutMs?: number;
+}
+
+export async function fetchJsonWithTimeout<T>(
+  url: string,
+  options: FetchJsonOptions = {}
+): Promise<T> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_API_TIMEOUT_MS;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, { signal: controller.signal });
@@ -20,7 +28,7 @@ export async function fetchJsonWithTimeout<T>(url: string): Promise<T> {
     }
 
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new TimeoutRequestError(url, API_TIMEOUT_MS);
+      throw new TimeoutRequestError(url, timeoutMs);
     }
 
     throw new NetworkRequestError(url, toErrorMessage(error));

@@ -48,24 +48,6 @@ export async function loadWatchDetailsFromLegacyApi(
   };
 }
 
-export function withDerivedSubtitleUrl(details: WatchDetails): WatchDetails {
-  const normalizedId = normalizeVideoId(details.id);
-  const subtitleUrl = details.subtitleUrl?.trim();
-
-  if (subtitleUrl || !isMkvVideo(normalizedId)) {
-    return {
-      ...details,
-      id: normalizedId
-    };
-  }
-
-  return {
-    ...details,
-    id: normalizedId,
-    subtitleUrl: buildLegacySubtitleUrl(normalizedId)
-  };
-}
-
 function createSummaryFromLegacyEntry(id: string, thumbnailUrl: string): VideoSummary {
   const normalizedId = normalizeVideoId(id);
 
@@ -105,8 +87,43 @@ function buildLegacySubtitleUrl(videoId: string): string {
   return `${LEGACY_SUBTITLE_URL}/${encodeURIComponent(normalizeVideoId(videoId))}`;
 }
 
-function normalizeVideoId(videoId: string): string {
-  return videoId.replaceAll("\\", "/");
+export function withDerivedSubtitleUrl(
+  details: WatchDetails,
+  fallbackVideoId?: string
+): WatchDetails {
+  const normalizedId = resolveWatchId(details.id, fallbackVideoId);
+  const subtitleUrl = details.subtitleUrl?.trim();
+
+  if (subtitleUrl || !isMkvVideo(normalizedId)) {
+    return {
+      ...details,
+      id: normalizedId
+    };
+  }
+
+  return {
+    ...details,
+    id: normalizedId,
+    subtitleUrl: buildLegacySubtitleUrl(normalizedId)
+  };
+}
+
+function resolveWatchId(primaryId: unknown, fallbackId?: unknown): string {
+  const primary = normalizeVideoId(primaryId);
+
+  if (primary) {
+    return primary;
+  }
+
+  return normalizeVideoId(fallbackId);
+}
+
+function normalizeVideoId(videoId: unknown): string {
+  if (typeof videoId !== "string") {
+    return "";
+  }
+
+  return videoId.replaceAll("\\", "/").trim();
 }
 
 function isMkvVideo(videoId: string): boolean {
