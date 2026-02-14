@@ -1,15 +1,8 @@
+import type {
+  ContinueWatchingItem,
+  MyListItem
+} from "@/domain/personalization";
 import type { VideoSummary } from "@/domain/video";
-
-export interface MyListItem extends VideoSummary {
-  addedAt: string;
-}
-
-export interface ContinueWatchingItem extends VideoSummary {
-  positionSeconds: number;
-  durationSeconds: number;
-  progressPercent: number;
-  updatedAt: string;
-}
 
 const MIN_SECONDS_TO_TRACK = 15;
 const COMPLETED_PROGRESS_THRESHOLD = 0.97;

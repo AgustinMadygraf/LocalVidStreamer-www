@@ -1,12 +1,14 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
+import type {
+  ContinueWatchingItem,
+  MyListItem
+} from "@/domain/personalization";
 import type { VideoSummary } from "@/domain/video";
 import {
   createContinueWatchingItem,
   createMyListItem,
-  sortByMostRecent,
-  type ContinueWatchingItem,
-  type MyListItem
+  sortByMostRecent
 } from "@/features/personalization/personalization.domain";
 import {
   readPersonalizationSnapshot,

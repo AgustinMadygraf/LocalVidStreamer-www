@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, onMounted } from "vue";
 import type { VideoSummary } from "@/domain/video";
 import StatusBox from "@/components/StatusBox.vue";
 import VideoCard from "@/components/VideoCard.vue";
 import { useCatalogStore } from "@/features/catalog/catalogStore";
+import { useCatalogSearchSync } from "@/features/catalog/useCatalogSearchSync";
 import { usePersonalizationStore } from "@/features/personalization/personalizationStore";
 
 const catalogStore = useCatalogStore();
 const personalizationStore = usePersonalizationStore();
-const route = useRoute();
-const router = useRouter();
+const { onSearchInput, syncSearchFromRoute } = useCatalogSearchSync(catalogStore);
 
 const heroVideo = computed(
   () => catalogStore.filteredVideos[0] ?? catalogStore.catalog?.videos[0]
@@ -23,22 +22,6 @@ const heroInMyList = computed(() => {
 
   return personalizationStore.isInMyList(heroVideo.value.id);
 });
-
-function onSearchInput(event: Event): void {
-  const target = event.target;
-
-  if (!(target instanceof HTMLInputElement)) {
-    return;
-  }
-
-  const normalized = target.value;
-  catalogStore.setSearchTerm(normalized);
-
-  void router.replace({
-    path: "/",
-    query: normalized.trim().length > 0 ? { q: normalized } : {}
-  });
-}
 
 function toggleHeroMyList(): void {
   if (!heroVideo.value) {
@@ -59,23 +42,11 @@ function formatResumeLabel(seconds: number): string {
   return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
-function applySearchFromQuery(): void {
-  const rawQuery = route.query.q;
-  catalogStore.setSearchTerm(typeof rawQuery === "string" ? rawQuery : "");
-}
-
 onMounted(async () => {
   personalizationStore.hydrate();
-  applySearchFromQuery();
+  syncSearchFromRoute();
   await catalogStore.load();
 });
-
-watch(
-  () => route.query.q,
-  () => {
-    applySearchFromQuery();
-  }
-);
 </script>
 
 <template>

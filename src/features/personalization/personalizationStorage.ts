@@ -1,15 +1,11 @@
 import type {
   ContinueWatchingItem,
-  MyListItem
-} from "@/features/personalization/personalization.domain";
+  MyListItem,
+  PersonalizationSnapshot
+} from "@/domain/personalization";
 
 const MY_LIST_KEY = "localvidstreamer.my_list.v1";
 const CONTINUE_WATCHING_KEY = "localvidstreamer.continue_watching.v1";
-
-export interface PersonalizationSnapshot {
-  myList: MyListItem[];
-  continueWatching: ContinueWatchingItem[];
-}
 
 export function readPersonalizationSnapshot(): PersonalizationSnapshot {
   return {

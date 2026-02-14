@@ -1,10 +1,14 @@
 import type { VideoCatalog, WatchDetails } from "@/domain/video";
 import { readBootstrapData } from "@/services/bootstrap";
 import { getMockCatalog, getMockWatch } from "@/services/mockData";
-import { isTestMode, toErrorMessage } from "@/utils/errors";
+import {
+  fetchJsonWithTimeout,
+  HttpRequestError,
+  toHttpErrorPayload
+} from "@/services/videoGatewayHttp";
+import { isTestMode } from "@/utils/errors";
 import { inferExtension } from "@/utils/time";
 
-const API_TIMEOUT_MS = 5000;
 const CATALOG_API_URL = "/api/catalog";
 const WATCH_API_URL = "/api/watch";
 const LEGACY_SEARCH_URL = "/search";
@@ -28,7 +32,7 @@ export async function loadCatalog(): Promise<VideoCatalog> {
 
   if (apiMode !== "legacy") {
     try {
-      const catalog = await fetchWithTimeout<VideoCatalog>(CATALOG_API_URL);
+      const catalog = await fetchJsonWithTimeout<VideoCatalog>(CATALOG_API_URL);
       apiMode = "modern";
       return catalog;
     } catch (error) {
@@ -47,8 +51,8 @@ export async function loadCatalog(): Promise<VideoCatalog> {
     console.error(
       "[videoGateway] Failed to load catalog from both modern and legacy APIs. Falling back to mocks.",
       {
-        apiError: toErrorPayload(apiError),
-        legacyError: toErrorPayload(legacyError)
+        apiError: toHttpErrorPayload(apiError),
+        legacyError: toHttpErrorPayload(legacyError)
       }
     );
     return getMockCatalog();
@@ -69,7 +73,7 @@ export async function loadWatchDetails(videoId: string): Promise<WatchDetails> {
   if (apiMode !== "legacy") {
     try {
       const details = withDerivedSubtitleUrl(
-        await fetchWithTimeout<WatchDetails>(url)
+        await fetchJsonWithTimeout<WatchDetails>(url)
       );
       apiMode = "modern";
       return details;
@@ -90,43 +94,16 @@ export async function loadWatchDetails(videoId: string): Promise<WatchDetails> {
       "[videoGateway] Failed to load watch details from both modern and legacy APIs. Falling back to mocks.",
       {
         videoId,
-        apiError: toErrorPayload(apiError),
-        legacyError: toErrorPayload(legacyError)
+        apiError: toHttpErrorPayload(apiError),
+        legacyError: toHttpErrorPayload(legacyError)
       }
     );
     return getMockWatch(videoId);
   }
 }
 
-async function fetchWithTimeout<T>(url: string): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-
-    if (!response.ok) {
-      throw new HttpRequestError(url, response.status);
-    }
-
-    return (await response.json()) as T;
-  } catch (error) {
-    if (error instanceof HttpRequestError) {
-      throw error;
-    }
-
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw new TimeoutRequestError(url, API_TIMEOUT_MS);
-    }
-
-    throw new NetworkRequestError(url, toErrorMessage(error));
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function loadCatalogFromLegacyApi(): Promise<VideoCatalog> {
-  const payload = await fetchWithTimeout<Record<string, string>>(LEGACY_SEARCH_URL);
+  const payload = await fetchJsonWithTimeout<Record<string, string>>(LEGACY_SEARCH_URL);
 
   const videos = Object.entries(payload).map(([id, thumbnailUrl]) =>
     createSummaryFromLegacyEntry(id, thumbnailUrl)
@@ -248,7 +225,7 @@ function handleApiFailure(url: string, error: unknown): void {
   warnOnce(
     `apiFallback:${url}`,
     `[videoGateway] ${url} failed. Falling back to legacy endpoints.`,
-    toErrorPayload(error)
+    toHttpErrorPayload(error)
   );
 }
 
@@ -282,86 +259,6 @@ function logOnce(key: string, message: string): void {
 
   loggedKeys.add(key);
   console.log(message);
-}
-
-function toErrorPayload(error: unknown): Record<string, unknown> | null {
-  if (!error) {
-    return null;
-  }
-
-  if (error instanceof HttpRequestError) {
-    return {
-      name: error.name,
-      message: error.message,
-      url: error.url,
-      status: error.status
-    };
-  }
-
-  if (error instanceof TimeoutRequestError) {
-    return {
-      name: error.name,
-      message: error.message,
-      url: error.url,
-      timeoutMs: error.timeoutMs
-    };
-  }
-
-  if (error instanceof NetworkRequestError) {
-    return {
-      name: error.name,
-      message: error.message,
-      url: error.url,
-      reason: error.reason
-    };
-  }
-
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message
-    };
-  }
-
-  return {
-    message: String(error)
-  };
-}
-
-class HttpRequestError extends Error {
-  readonly url: string;
-  readonly status: number;
-
-  constructor(url: string, status: number) {
-    super(`HTTP ${status}`);
-    this.name = "HttpRequestError";
-    this.url = url;
-    this.status = status;
-  }
-}
-
-class TimeoutRequestError extends Error {
-  readonly url: string;
-  readonly timeoutMs: number;
-
-  constructor(url: string, timeoutMs: number) {
-    super(`Request timed out after ${timeoutMs}ms`);
-    this.name = "TimeoutRequestError";
-    this.url = url;
-    this.timeoutMs = timeoutMs;
-  }
-}
-
-class NetworkRequestError extends Error {
-  readonly url: string;
-  readonly reason: string;
-
-  constructor(url: string, reason: string) {
-    super(`Network error while requesting ${url}: ${reason}`);
-    this.name = "NetworkRequestError";
-    this.url = url;
-    this.reason = reason;
-  }
 }
 
 export function __resetVideoGatewayStateForTests(): void {
