@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import type { SubtitleStatus } from "@/domain/subtitle";
 import type { WatchDetails } from "@/domain/video";
 import { getAppContainer } from "@/application/runtimeContainer";
-import { toErrorMessage } from "@/utils/errors";
+import { isTestMode, toErrorMessage } from "@/utils/errors";
 
 const PENDING_SUBTITLE_STATUS: SubtitleStatus = {
   color: "orange",
@@ -19,6 +19,12 @@ export const useWatchStore = defineStore("watch", () => {
   const relatedVideos = computed(() => details.value?.related ?? []);
 
   async function load(videoId: string): Promise<void> {
+    if (!isTestMode()) {
+      console.info("[watchStore] Loading watch page data.", {
+        videoId
+      });
+    }
+
     if (!videoId.trim()) {
       loading.value = false;
       details.value = null;
@@ -27,6 +33,13 @@ export const useWatchStore = defineStore("watch", () => {
         color: "orange",
         message: "Se omitio la verificacion de subtitulos porque falta el id del video."
       };
+
+      if (!isTestMode()) {
+        console.warn("[watchStore] Missing video id. Aborting watch load.", {
+          videoId
+        });
+      }
+
       return;
     }
 
@@ -38,6 +51,13 @@ export const useWatchStore = defineStore("watch", () => {
       const playback = await getAppContainer().getWatchPlayback(videoId);
       details.value = playback.details;
       subtitleStatus.value = playback.subtitleStatus;
+
+      if (!isTestMode()) {
+        console.log("[watchStore] Watch playback loaded.", {
+          id: playback.details.id,
+          subtitleCode: playback.subtitleStatus.code ?? "unknown"
+        });
+      }
     } catch (fetchError) {
       error.value = toErrorMessage(fetchError);
       details.value = null;
@@ -45,8 +65,24 @@ export const useWatchStore = defineStore("watch", () => {
         color: "red",
         message: "Se omitio la verificacion de subtitulos porque fallo la carga del video."
       };
+
+      if (!isTestMode()) {
+        console.error("[watchStore] Watch load failed.", {
+          videoId,
+          error: toErrorMessage(fetchError)
+        });
+      }
     } finally {
       loading.value = false;
+
+      if (!isTestMode()) {
+        console.info("[watchStore] Watch load finished.", {
+          videoId,
+          loading: loading.value,
+          hasDetails: Boolean(details.value),
+          error: error.value
+        });
+      }
     }
   }
 

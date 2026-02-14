@@ -3,6 +3,10 @@ import { isTestMode, toErrorMessage } from "@/utils/errors";
 
 export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> {
   if (!src) {
+    if (!isTestMode()) {
+      console.warn("[subtitles] Verification skipped because subtitle source is missing.");
+    }
+
     return {
       color: "orange",
       message: "Subtitulos no disponibles.",
@@ -11,11 +15,21 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
   }
 
   const isMkvSource = isMkvSubtitleSource(src);
+  const decodedSrc = safeDecodeURIComponent(src);
+
+  if (!isTestMode()) {
+    console.info("[subtitles] Starting subtitle verification.", {
+      src,
+      decodedSrc,
+      isMkvSource
+    });
+  }
 
   try {
     if (isMkvSource && !isTestMode()) {
       console.log("[subtitles][mkv] Verificando disponibilidad de subtitulos.", {
-        src
+        src,
+        flow: "MKV_EN_TO_ES_TRANSLATION_DEV"
       });
     }
 
@@ -25,7 +39,8 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
       if (isMkvSource && !isTestMode()) {
         console.warn("[subtitles][mkv] Sidecar no encontrado (404).", {
           src,
-          status: response.status
+          status: response.status,
+          note: "Translation flow may still be in development on backend."
         });
       }
 
@@ -73,7 +88,8 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
 
     if (isMkvSource && !isTestMode()) {
       console.log("[subtitles][mkv] Subtitulos validados correctamente.", {
-        src
+        src,
+        bytes: data.length
       });
     }
 

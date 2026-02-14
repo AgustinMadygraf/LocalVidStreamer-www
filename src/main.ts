@@ -5,7 +5,6 @@ import router from "@/router";
 import { appContainer } from "@/application/container";
 import { setAppContainer } from "@/application/runtimeContainer";
 import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import "@/styles/main.css";
 
 const app = createApp(App);
