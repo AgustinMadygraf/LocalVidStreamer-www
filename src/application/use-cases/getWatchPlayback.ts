@@ -2,7 +2,7 @@ import type { SubtitleStatus } from "@/domain/subtitle";
 import type { WatchDetails } from "@/domain/video";
 import type { SubtitleVerifier } from "@/application/ports/subtitleVerifier";
 import type { VideoRepository } from "@/application/ports/videoRepository";
-import { isTestMode, toErrorMessage } from "@/utils/errors";
+import { isTestMode, shouldUseDevLogs, toErrorMessage } from "@/utils/errors";
 
 export interface WatchPlayback {
   details: WatchDetails;
@@ -38,11 +38,14 @@ export function makeGetWatchPlayback(
 
     if (!isTestMode()) {
       const isMkv = details.id.toLowerCase().endsWith(".mkv");
-      console.log("[watchPlayback] Watch details loaded.", {
-        id: details.id,
-        extension: details.extension,
-        hasSubtitleUrl: Boolean(details.subtitleUrl)
-      });
+
+      if (shouldUseDevLogs()) {
+        console.log("[watchPlayback] Watch details loaded.", {
+          id: details.id,
+          extension: details.extension,
+          hasSubtitleUrl: Boolean(details.subtitleUrl)
+        });
+      }
 
       if (isMkv) {
         console.info(

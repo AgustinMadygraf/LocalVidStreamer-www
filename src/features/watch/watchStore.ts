@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import type { SubtitleStatus } from "@/domain/subtitle";
 import type { WatchDetails } from "@/domain/video";
 import { getAppContainer } from "@/application/runtimeContainer";
-import { isTestMode, toErrorMessage } from "@/utils/errors";
+import { isTestMode, shouldUseDevLogs, toErrorMessage } from "@/utils/errors";
 
 const PENDING_SUBTITLE_STATUS: SubtitleStatus = {
   color: "orange",
@@ -52,7 +52,7 @@ export const useWatchStore = defineStore("watch", () => {
       details.value = playback.details;
       subtitleStatus.value = playback.subtitleStatus;
 
-      if (!isTestMode()) {
+      if (shouldUseDevLogs()) {
         console.log("[watchStore] Watch playback loaded.", {
           id: playback.details.id,
           subtitleCode: playback.subtitleStatus.code ?? "unknown"

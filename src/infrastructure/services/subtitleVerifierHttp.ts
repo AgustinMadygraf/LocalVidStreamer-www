@@ -1,6 +1,6 @@
 import type { SubtitleVerifier } from "@/application/ports/subtitleVerifier";
 import { verifySubtitleFile } from "@/services/subtitles";
-import { isTestMode, toErrorMessage } from "@/utils/errors";
+import { isTestMode, shouldUseDevLogs, toErrorMessage } from "@/utils/errors";
 
 export const subtitleVerifierHttp: SubtitleVerifier = {
   async verify(src?: string) {
@@ -15,10 +15,12 @@ export const subtitleVerifierHttp: SubtitleVerifier = {
 
       if (!isTestMode()) {
         if (status.code === "available") {
-          console.log("[subtitleVerifier] Subtitle verification OK.", {
-            src: src ?? null,
-            code: status.code
-          });
+          if (shouldUseDevLogs()) {
+            console.log("[subtitleVerifier] Subtitle verification OK.", {
+              src: src ?? null,
+              code: status.code
+            });
+          }
         } else if (status.code === "error") {
           console.error("[subtitleVerifier] Subtitle verification returned error status.", {
             src: src ?? null,

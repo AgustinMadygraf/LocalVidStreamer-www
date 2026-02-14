@@ -1,5 +1,5 @@
 import type { SubtitleStatus } from "@/domain/subtitle";
-import { isTestMode, toErrorMessage } from "@/utils/errors";
+import { isTestMode, shouldUseDevLogs, toErrorMessage } from "@/utils/errors";
 
 export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> {
   if (!src) {
@@ -26,7 +26,7 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
   }
 
   try {
-    if (isMkvSource && !isTestMode()) {
+    if (isMkvSource && shouldUseDevLogs()) {
       console.log("[subtitles][mkv] Verificando disponibilidad de subtitulos.", {
         src,
         flow: "MKV_EN_TO_ES_TRANSLATION_DEV"
@@ -86,7 +86,7 @@ export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> 
       };
     }
 
-    if (isMkvSource && !isTestMode()) {
+    if (isMkvSource && shouldUseDevLogs()) {
       console.log("[subtitles][mkv] Subtitulos validados correctamente.", {
         src,
         bytes: data.length

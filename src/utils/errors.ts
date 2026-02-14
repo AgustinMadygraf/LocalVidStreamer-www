@@ -9,3 +9,11 @@ export function toErrorMessage(error: unknown): string {
 export function isTestMode(): boolean {
   return import.meta.env.MODE === "test";
 }
+
+export function isDevMode(): boolean {
+  return import.meta.env.DEV;
+}
+
+export function shouldUseDevLogs(): boolean {
+  return isDevMode() && !isTestMode();
+}
