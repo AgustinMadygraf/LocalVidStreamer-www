@@ -33,7 +33,7 @@
 ### Dev against external backend
 
 - Frontend dev server runs on `http://localhost:5173`.
-- Dev proxy forwards these paths to `http://localhost:5000` by default:
+- Dev proxy forwards these paths to `http://127.0.0.1:5000` by default:
   - `/api`
   - `/search`
   - `/stream`
@@ -44,7 +44,8 @@
   - `/static/_default_thumbnail.jpg`
   - `/favicon.ico`
 - Override backend target with env var:
-  - PowerShell: `$env:VITE_DEV_BACKEND_URL='http://localhost:5000'; npm run dev`
+  - PowerShell: `$env:VITE_DEV_BACKEND_URL='http://127.0.0.1:5000'; npm run dev`
+  - If your backend listens only on IPv4, avoid `localhost` in proxy target.
 
 ## Backend integration contract
 
