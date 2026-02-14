@@ -6,12 +6,14 @@
 - State: Pinia stores (`catalogStore`, `watchStore`).
 - Routing: Vue Router with `/` and `/watch`.
 - Clean-lite architecture for learning:
+  - feature-first structure (`features/catalog`, `features/watch`).
   - `application/ports` for contracts.
   - `application/use-cases` for orchestration.
   - `infrastructure/repositories` for HTTP adapters.
   - `infrastructure/services` for external service adapters.
   - stores depending on use-cases instead of direct gateway calls.
   - domain rules extracted to pure functions with unit tests.
+  - runtime container injection (`setAppContainer`) for environment-specific wiring.
 - Data layer: typed gateway with fallback strategy:
   1. `window.__GIOUTUBE_BOOTSTRAP__` or `#app-bootstrap` payload.
   2. API calls (`/api/catalog`, `/api/watch?v=<id>`).
@@ -70,3 +72,21 @@ You can inject it either in:
 
 - `window.__GIOUTUBE_BOOTSTRAP__`
 - `<script id="app-bootstrap" type="application/json">...</script>`
+
+## Legacy decommission (2026-02-14)
+
+Removed from this repo:
+
+- `index.html` (legacy Jinja home template)
+- `watch.html` (legacy Jinja watch template)
+- `static/styles.css` (legacy stylesheet)
+- `static/js/*` (legacy browser scripts)
+
+FastAPI cutover requirements to keep app working after deletion:
+
+- Serve SPA assets from `static/app`.
+- Route `/` and `/watch` to the Vue entrypoint (`static/app/index.html`) or equivalent SPA fallback.
+- Keep API endpoints used by frontend:
+  - `GET /api/catalog`
+  - `GET /api/watch?v=<id>`
+- Keep static fallback asset used by frontend mocks: `static/_default_thumbnail.jpg`.
