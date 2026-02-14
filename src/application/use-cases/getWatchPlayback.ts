@@ -1,4 +1,4 @@
-import type { SubtitleStatus } from "@/features/watch/subtitle.domain";
+import type { SubtitleStatus } from "@/domain/subtitle";
 import type { WatchDetails } from "@/domain/video";
 import type { SubtitleVerifier } from "@/application/ports/subtitleVerifier";
 import type { VideoRepository } from "@/application/ports/videoRepository";

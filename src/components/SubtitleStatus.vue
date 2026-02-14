@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { SubtitleStatus } from "@/features/watch/subtitle.domain";
+import type { SubtitleStatus } from "@/domain/subtitle";
 
 const props = defineProps<{
   status: SubtitleStatus;

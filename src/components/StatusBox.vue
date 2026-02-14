@@ -8,11 +8,11 @@ const props = defineProps<{
 
 const alertClass = computed(() => {
   if (props.kind === "loading") {
-    return "alert-danger";
+    return "alert-info";
   }
 
   if (props.kind === "error") {
-    return "alert-warning";
+    return "alert-danger";
   }
 
   if (props.kind === "empty") {

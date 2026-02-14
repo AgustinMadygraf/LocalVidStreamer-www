@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import type { SubtitleStatus } from "@/features/watch/subtitle.domain";
+import type { SubtitleStatus } from "@/domain/subtitle";
 import type { WatchDetails } from "@/domain/video";
 import { getAppContainer } from "@/application/runtimeContainer";
 import { toErrorMessage } from "@/utils/errors";

@@ -20,7 +20,7 @@
   3. Legacy API compatibility (`/search`, `/stream?v=<id>`).
   4. Local mock data for uninterrupted frontend work.
 - Testing: Vitest configured with `jsdom`.
-- Build output: `static/app` (compatible with current static folder layout).
+- Build output: `dist`.
 
 ## Commands
 
@@ -102,8 +102,8 @@ Removed from this repo:
 
 FastAPI cutover requirements to keep app working after deletion:
 
-- Serve SPA assets from `static/app`.
-- Route `/` and `/watch` to the Vue entrypoint (`static/app/index.html`) or equivalent SPA fallback.
+- Serve SPA assets from `dist`.
+- Route `/` and `/watch` to the Vue entrypoint (`dist/index.html`) or equivalent SPA fallback.
 - Keep API endpoints used by frontend:
   - `GET /api/catalog`
   - `GET /api/watch?v=<id>`

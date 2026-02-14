@@ -1,4 +1,4 @@
-import type { SubtitleStatus } from "@/features/watch/subtitle.domain";
+import type { SubtitleStatus } from "@/domain/subtitle";
 import { isTestMode, toErrorMessage } from "@/utils/errors";
 
 export async function verifySubtitleFile(src?: string): Promise<SubtitleStatus> {

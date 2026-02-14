@@ -47,7 +47,7 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: fileURLToPath(new URL("../static/app", import.meta.url)),
+    outDir: "dist",
     emptyOutDir: true,
     sourcemap: true
   }
