@@ -1,7 +1,7 @@
 # TODO - Auditoria tecnica y GAP UI/UX (YouTube-like)
 
 Fecha de auditoria: 2026-02-14
-Iteracion actual: 6
+Iteracion actual: 7
 
 ## 1) Certezas existentes
 1. La app apunta a una replica cercana a YouTube.
@@ -9,7 +9,7 @@ Iteracion actual: 6
 3. En `/watch` la columna de recomendados va a la derecha en desktop y debajo en mobile.
 4. Las acciones sociales (`Like`, `Share`, `Subscribe`) son mock y ya estan implementadas.
 5. `T-001`, `T-004`, `T-007`, `T-008`, `T-010` y `T-011` estan cerradas.
-6. Hay cobertura global baja en lineas/statements (~38%), aunque funciones y ramas estan mejor cubiertas.
+6. Hay cobertura global baja en lineas/statements (32.59%), aunque funciones y ramas estan mejor cubiertas.
 
 ## 2) Nuevas certezas (recomendacion final)
 1. `T-002`: el fallback a `mockData` queda habilitado solo en `development/test`; en `production` falla con error explicito.
@@ -79,7 +79,7 @@ Iteracion actual: 6
 - [Hecha][Alta][T-005] Extraer composables de pagina (`CatalogPage`, `WatchPage`) para reducir logica en componentes de vista.
   - Estado: `useCatalogSearchSync` + `useWatchSocialActions` aplicados.
 - [En progreso][Media][T-006] Agregar pruebas de componentes UI criticos.
-  - Estado: existe `test:coverage` y base de unit tests estable.
+  - Estado: existe `test:coverage` y base de unit tests estable (`35` tests verdes).
   - Falta: upgrade de Vitest/toolchain para habilitar tests `.vue` sin friccion de versiones.
 
 ### UI/UX GAP contra objetivo YouTube
@@ -92,8 +92,8 @@ Iteracion actual: 6
 - [Hecha][Alta][T-012] Implementar skeletons y microinteracciones de foco/hover.
   - Estado: skeletons en Home y Watch + transiciones de cards/feed.
 - [En progreso][Media][T-013] Auditoria de accesibilidad (teclado, foco visible, contraste, labels ARIA).
-  - Avance: skip link, `aria-current`, `aria-pressed`, `aria-live` y mejoras de contraste base.
-  - Falta: auditoria formal (checklist completa WCAG AA y pruebas manuales de teclado por flujo).
+  - Avance: skip link, `aria-current`, `aria-pressed`, `aria-live`, labels contextuales y checklist formal en `docs/a11y-audit-2026-02-14.md`.
+  - Falta: ejecutar la checklist completa (validacion automatizada + pruebas manuales de teclado por flujo).
 
 ## 5) Orden de ejecucion sugerido
 1. T-006
@@ -110,6 +110,9 @@ Iteracion actual: 6
 8. Se agrego `test:coverage` para estandarizar medicion de cobertura.
 9. Se migro Home a feed unico con sidebar completa y chips globales.
 10. Se agregaron skeletons y mejoras iniciales de accesibilidad global.
+11. Se corrigio robustez de `watch` ante payload moderno incompleto (`id` ausente) y timeout corto en `/api/watch`.
+12. Se documento auditoria WCAG AA en `docs/a11y-audit-2026-02-14.md` y se agregaron labels ARIA contextuales en UI critica.
 
 ## 7) Preguntas abiertas
 1. Para T-006: autorizas ejecutar upgrade de `vitest` y `@vitest/coverage-v8` para habilitar tests de componentes `.vue` en esta rama?
+2. Para T-006: confirmas que el alcance minimo de pruebas SFC sea `CatalogPage.vue`, `WatchPage.vue` y `AppHeader.vue`?

@@ -182,6 +182,7 @@ onMounted(async () => {
             class="btn btn-sm text-capitalize"
             :class="category === catalogStore.activeCategory ? 'btn-danger' : 'btn-outline-secondary'"
             :aria-pressed="category === catalogStore.activeCategory"
+            aria-controls="catalog-feed-results"
             @click="setCategory(category)"
           >
             {{ category }}
@@ -208,7 +209,7 @@ onMounted(async () => {
       message="No hay videos para este filtro o seccion."
     />
 
-    <section v-else class="feed-grid">
+    <section id="catalog-feed-results" v-else class="feed-grid">
       <article
         v-for="video in sectionVideos"
         :key="video.id"
@@ -230,6 +231,11 @@ onMounted(async () => {
             class="btn btn-sm mt-2"
             :class="isMyListVideo(video) ? 'btn-outline-danger' : 'btn-outline-secondary'"
             :aria-pressed="isMyListVideo(video)"
+            :aria-label="
+              isMyListVideo(video)
+                ? `Quitar ${video.title} de mi lista`
+                : `Guardar ${video.title} en mi lista`
+            "
             @click="toggleMyList(video)"
           >
             {{ isMyListVideo(video) ? "Quitar de mi lista" : "Guardar" }}

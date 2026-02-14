@@ -47,6 +47,11 @@ function onToggleMyList(event: MouseEvent): void {
         class="btn btn-sm w-100"
         :class="props.inMyList ? 'btn-outline-danger' : 'btn-outline-secondary'"
         :aria-pressed="props.inMyList"
+        :aria-label="
+          props.inMyList
+            ? `Quitar ${props.video.title} de mi lista`
+            : `Agregar ${props.video.title} a mi lista`
+        "
         @click="onToggleMyList"
       >
         {{ props.inMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}

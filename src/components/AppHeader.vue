@@ -45,8 +45,16 @@ function submitGlobalSearch(): void {
 
       <div class="app-header__actions">
         <RouterLink class="btn btn-sm btn-outline-secondary" to="/">Subir</RouterLink>
-        <button type="button" class="btn btn-sm btn-outline-secondary">Notificaciones</button>
-        <button type="button" class="btn btn-sm btn-danger">Cuenta</button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          aria-label="Abrir notificaciones"
+        >
+          Notificaciones
+        </button>
+        <button type="button" class="btn btn-sm btn-danger" aria-label="Abrir cuenta">
+          Cuenta
+        </button>
       </div>
     </div>
   </header>

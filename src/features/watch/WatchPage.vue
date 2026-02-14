@@ -178,6 +178,9 @@ watch(videoId, async () => {
           class="btn btn-sm"
           :class="isLiked ? 'btn-danger' : 'btn-outline-secondary'"
           :aria-pressed="isLiked"
+          :aria-label="
+            isLiked ? `Quitar me gusta a ${watchStore.details.title}` : `Marcar me gusta en ${watchStore.details.title}`
+          "
           @click="toggleLike"
         >
           {{ isLiked ? "Te gusta" : "Me gusta" }}
@@ -185,6 +188,7 @@ watch(videoId, async () => {
         <button
           type="button"
           class="btn btn-sm btn-outline-secondary"
+          :aria-label="`Compartir ${watchStore.details.title}`"
           @click="shareCurrentVideo"
         >
           Compartir ({{ shareCount }})
@@ -194,6 +198,9 @@ watch(videoId, async () => {
           class="btn btn-sm"
           :class="isSubscribed ? 'btn-dark' : 'btn-outline-dark'"
           :aria-pressed="isSubscribed"
+          :aria-label="
+            isSubscribed ? `Cancelar suscripcion a ${watchStore.details.title}` : `Suscribirse para ${watchStore.details.title}`
+          "
           @click="toggleSubscribe"
         >
           {{ isSubscribed ? "Suscrito" : "Suscribirse" }}
@@ -211,6 +218,7 @@ watch(videoId, async () => {
               class="w-100 player"
               controls
               autoplay
+              :aria-label="`Reproductor de video: ${watchStore.details.title}`"
               :src="watchStore.details.videoUrl"
               @loadedmetadata="onMetadataLoaded"
               @timeupdate="onTimeUpdate"
@@ -256,6 +264,11 @@ watch(videoId, async () => {
                 class="btn"
                 :class="inMyList ? 'btn-outline-danger' : 'btn-outline-secondary'"
                 :aria-pressed="inMyList"
+                :aria-label="
+                  inMyList
+                    ? `Quitar ${watchStore.details.title} de mi lista`
+                    : `Agregar ${watchStore.details.title} a mi lista`
+                "
                 @click="toggleMyList"
               >
                 {{ inMyList ? "Quitar de mi lista" : "Agregar a mi lista" }}
@@ -269,7 +282,7 @@ watch(videoId, async () => {
         </aside>
       </div>
 
-      <section class="d-grid gap-2">
+      <section class="d-grid gap-2" aria-label="Videos relacionados">
         <h2 class="h3 mb-0">Videos relacionados</h2>
         <div class="related-grid d-flex gap-3 overflow-auto pb-2">
           <VideoCard

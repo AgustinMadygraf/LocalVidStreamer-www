@@ -27,6 +27,22 @@ npm install
 npm run dev
 ```
 
+## Environment configuration
+`.env` is optional. If a variable is missing (or `.env` does not exist), the app uses defaults defined in config files.
+Reference template: `/.env.example`.
+
+Frontend runtime defaults (`src/config.ts`):
+- `VITE_CATALOG_API_URL` -> `/api/catalog`
+- `VITE_WATCH_API_URL` -> `/api/watch`
+- `VITE_LEGACY_SEARCH_URL` -> `/search`
+- `VITE_LEGACY_STREAM_URL` -> `/stream`
+- `VITE_LEGACY_SUBTITLE_URL` -> `/subtitles`
+- `VITE_API_TIMEOUT_MS` -> `5000`
+- `VITE_WATCH_API_TIMEOUT_MS` -> `15000`
+
+Dev server proxy default (`vite.config.ts`):
+- `VITE_DEV_BACKEND_URL` -> `http://192.168.0.118:5000`
+
 ## Validation commands
 ```bash
 npm run typecheck

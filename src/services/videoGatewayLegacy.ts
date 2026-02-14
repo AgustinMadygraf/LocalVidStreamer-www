@@ -1,10 +1,11 @@
+import { appConfig } from "@/config";
 import type { VideoCatalog, VideoSummary, WatchDetails } from "@/domain/video";
 import { fetchJsonWithTimeout } from "@/services/videoGatewayHttp";
 import { inferExtension } from "@/utils/time";
 
-const LEGACY_SEARCH_URL = "/search";
-const LEGACY_STREAM_URL = "/stream";
-const LEGACY_SUBTITLE_URL = "/subtitles";
+const LEGACY_SEARCH_URL = appConfig.api.legacySearchUrl;
+const LEGACY_STREAM_URL = appConfig.api.legacyStreamUrl;
+const LEGACY_SUBTITLE_URL = appConfig.api.legacySubtitleUrl;
 const DEFAULT_THUMBNAIL = "/static/_default_thumbnail.jpg";
 
 export async function loadCatalogFromLegacyApi(): Promise<VideoCatalog> {

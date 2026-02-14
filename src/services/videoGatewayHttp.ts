@@ -1,6 +1,7 @@
+import { appConfig } from "@/config";
 import { toErrorMessage } from "@/utils/errors";
 
-const DEFAULT_API_TIMEOUT_MS = 5000;
+const DEFAULT_API_TIMEOUT_MS = appConfig.api.requestTimeoutMs;
 
 interface FetchJsonOptions {
   timeoutMs?: number;

@@ -1,3 +1,4 @@
+import { appConfig } from "@/config";
 import type { VideoCatalog, WatchDetails } from "@/domain/video";
 import { readBootstrapData } from "@/services/bootstrap";
 import {
@@ -16,9 +17,9 @@ import {
 } from "@/services/videoGatewayHttp";
 import { isTestMode } from "@/utils/errors";
 
-const CATALOG_API_URL = "/api/catalog";
-const WATCH_API_URL = "/api/watch";
-const WATCH_API_TIMEOUT_MS = 15000;
+const CATALOG_API_URL = appConfig.api.catalogUrl;
+const WATCH_API_URL = appConfig.api.watchUrl;
+const WATCH_API_TIMEOUT_MS = appConfig.api.watchRequestTimeoutMs;
 
 type ApiMode = "unknown" | "modern" | "legacy";
 
@@ -114,6 +115,16 @@ function handleApiFailure(url: string, error: unknown): void {
     return;
   }
 
+  if (isWatchRequest(url) && isTimeoutError(error)) {
+    apiMode = "legacy";
+    warnOnce(
+      "apiWatchTimeout:legacy",
+      `[videoGateway] ${url} timed out. Switching to legacy watch endpoints for this session.`,
+      toHttpErrorPayload(error)
+    );
+    return;
+  }
+
   warnOnce(
     `apiFallback:${url}`,
     `[videoGateway] ${url} failed. Falling back to legacy endpoints.`,
@@ -143,4 +154,12 @@ function warnOnce(key: string, message: string, detail?: unknown): void {
 export function __resetVideoGatewayStateForTests(): void {
   apiMode = "unknown";
   warnedKeys.clear();
+}
+
+function isTimeoutError(error: unknown): boolean {
+  return error instanceof Error && error.name === "TimeoutRequestError";
+}
+
+function isWatchRequest(url: string): boolean {
+  return url.startsWith(`${WATCH_API_URL}?`) || url === WATCH_API_URL;
 }

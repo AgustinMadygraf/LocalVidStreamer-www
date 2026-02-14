@@ -146,6 +146,27 @@ describe("videoGateway legacy compatibility", () => {
       "/search"
     ]);
   });
+
+  it("switches to legacy watch mode after timeout to avoid repeated /api/watch retries", async () => {
+    const fetchMock = vi.mocked(fetch);
+    const legacyPayload = {
+      "Movies/Matrix.mp4": "/static/matrix.jpg",
+      "Movies/Alien.mp4": "/static/alien.jpg"
+    };
+
+    fetchMock.mockRejectedValueOnce(new DOMException("Aborted", "AbortError"));
+    fetchMock.mockResolvedValueOnce(createJsonResponse(200, legacyPayload));
+    fetchMock.mockResolvedValueOnce(createJsonResponse(200, legacyPayload));
+
+    await loadWatchDetails("Movies/Matrix.mp4");
+    await loadWatchDetails("Movies/Alien.mp4");
+
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      "/api/watch?v=Movies%2FMatrix.mp4",
+      "/search",
+      "/search"
+    ]);
+  });
 });
 
 function createJsonResponse(status: number, body: unknown): Response {
